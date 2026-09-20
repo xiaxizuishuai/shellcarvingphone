@@ -12,8 +12,8 @@ const products = [
     description: '采用天然贝壳手工雕刻的装饰挂件',
     price: 128.0,
     images: [
-      'https://xiaxizuishuai.github.io/img/shellcarvingimages/media_016.png',
-      'https://xiaxizuishuai.github.io/img/shellcarvingimages/media_017.png'
+      'shellcarvingimages/media_016.webp',
+      'shellcarvingimages/media_017.webp'
     ]
   },
   {
@@ -22,8 +22,8 @@ const products = [
     description: '限量版贝贝和它的朋友们手办',
     price: 298.0,
     images: [
-      'https://xiaxizuishuai.github.io/img/shellcarvingimages/media_033.png',
-      'https://xiaxizuishuai.github.io/img/shellcarvingimages/media_034.png'
+      'shellcarvingimages/media_033.webp',
+      'shellcarvingimages/media_034.webp'
     ]
   },
   {
@@ -32,7 +32,7 @@ const products = [
     description: '天然珍珠与贝雕艺术完美结合',
     price: 368.0,
     images: [
-      'https://xiaxizuishuai.github.io/img/shellcarvingimages/media_020.png'
+      'shellcarvingimages/media_020.webp'
     ]
   },
   {
@@ -41,7 +41,7 @@ const products = [
     description: '收录200件经典贝雕作品的精美图册',
     price: 198.0,
     images: [
-      'https://xiaxizuishuai.github.io/img/shellcarvingimages/media_036.png'
+      'shellcarvingimages/media_036.webp'
     ]
   },
   {
@@ -50,7 +50,7 @@ const products = [
     description: '纯棉材质，贝贝形象设计',
     price: 168.0,
     images: [
-      'https://xiaxizuishuai.github.io/img/shellcarvingimages/media_031.png'
+      'shellcarvingimages/media_031.webp'
     ]
   },
   {
@@ -59,7 +59,7 @@ const products = [
     description: '包含材料和教程的贝雕入门套装',
     price: 328.0,
     images: [
-      'https://xiaxizuishuai.github.io/img/shellcarvingimages/media_035.png'
+      'shellcarvingimages/media_035.webp'
     ]
   }
 ];
