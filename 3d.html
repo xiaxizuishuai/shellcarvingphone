@@ -9,8 +9,8 @@
         body {
             margin: 0;
             overflow: hidden;
-            background-color: #f0f4f8;
-            /* 柔和的背景色 */
+            background: #eef2f5 url('background/bg4.png') no-repeat center center / cover;
+            background-attachment: fixed;
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         }
 
@@ -28,11 +28,41 @@
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
-            color: #666;
-            font-size: 1.2rem;
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            padding: 18px 28px;
+            border-radius: 20px;
+            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.95);
+            color: #1e3a5f;
+            font-size: 1.1rem;
+            font-weight: 600;
             pointer-events: none;
-            transition: opacity 0.5s;
-            z-index: 10;
+            transition: opacity 0.5s, transform 0.5s;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            min-width: 220px;
+            text-align: center;
+        }
+
+        .loading-progress-bar {
+            width: 100%;
+            height: 6px;
+            background: rgba(30, 144, 255, 0.15);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .loading-progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #3A91C6, #3CB7A3);
+            border-radius: 999px;
+            transition: width 0.15s ease-out;
         }
 
         .controls-info {
@@ -434,7 +464,12 @@
 
 <body>
 
-    <div id="loading">正在加载可爱的小熊...</div>
+    <div id="loading">
+        <div id="loading-text">贝贝加载中 (0%)</div>
+        <div class="loading-progress-bar">
+            <div id="loading-progress-fill" class="loading-progress-fill"></div>
+        </div>
+    </div>
     <div id="canvas-container"></div>
     <div class="controls-info">左键旋转 • 滚轮缩放 • 右键平移</div>
 
@@ -474,7 +509,7 @@
             <div class="play-section-title">🎨 背景切换</div>
             <div class="background-selector">
                 <div class="bg-option active" data-bg="default"
-                    style="background: linear-gradient(135deg, #eef2f5, #d1d9e6);"></div>
+                    style="background: url('background/bg4.png') center/cover no-repeat;" title="贝雕原画背景"></div>
                 <div class="bg-option" data-bg="sunset" style="background: linear-gradient(135deg, #ff9a9e, #fecfef);">
                 </div>
                 <div class="bg-option" data-bg="ocean" style="background: linear-gradient(135deg, #667eea, #764ba2);">
@@ -550,6 +585,7 @@
         let bearGroup, wingsGroup, headGroup, skirtGroup;
         let clock = new THREE.Clock();
         let mixer; // 用于播放模型动画
+        const baseModelY = -0.7; // 角色基准高度（降低初始位置，在屏幕垂直居中）
 
         // 动画状态
         let isJumping = false;
@@ -596,19 +632,29 @@
 
             // 1. 场景设置
             scene = new THREE.Scene();
-            scene.background = new THREE.Color(0xeef2f5);
-            scene.fog = new THREE.Fog(0xeef2f5, 10, 50);
+            scene.background = null; // 保持透明，完美透出沉浸式插画背景 bg4.png
+
+            // 添加阴影接收地面（ShadowMaterial 仅捕捉脚下阴影，保持背景通透）
+            const shadowPlaneGeo = new THREE.PlaneGeometry(12, 12);
+            const shadowPlaneMat = new THREE.ShadowMaterial({ opacity: 0.16 });
+            const shadowPlane = new THREE.Mesh(shadowPlaneGeo, shadowPlaneMat);
+            shadowPlane.rotation.x = -Math.PI / 2;
+            shadowPlane.position.y = baseModelY;
+            shadowPlane.receiveShadow = true;
+            scene.add(shadowPlane);
 
             // 2. 相机设置
             camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
-            camera.position.set(0, 2, 8);
+            camera.position.set(0, 1.1, 5.2);
 
             // 3. 渲染器设置
             renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
             renderer.setSize(window.innerWidth, window.innerHeight);
             renderer.shadowMap.enabled = true;
             renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-            renderer.outputEncoding = THREE.sRGBEncoding; // 关键：GLTF 需要 sRGB 编码，否则由于线性颜色空间会导致发暗
+            renderer.outputEncoding = THREE.sRGBEncoding;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 0.95;
 
             const canvas = renderer.domElement;
             const container = document.getElementById('canvas-container');
@@ -619,23 +665,23 @@
             }
             container.appendChild(canvas);
 
-            // 4. 灯光设置（增强光线以照亮 GLTF 模型）
-            const ambientLight = new THREE.AmbientLight(0xffffff, 1); // 提高基础环境光
+            // 4. 灯光设置（柔和舒适光效，避免过曝惨白）
+            const ambientLight = new THREE.AmbientLight(0xfff8f0, 0.45); // 柔和偏暖基础环境光
             scene.add(ambientLight);
 
-            const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444444, 0.5); // 添加半球光以获得更好的漫反射
+            const hemiLight = new THREE.HemisphereLight(0xffffff, 0x667788, 0.3); // 半球自然漫反射光
             hemiLight.position.set(0, 20, 0);
             scene.add(hemiLight);
 
-            const dirLight = new THREE.DirectionalLight(0xffffff, 1.0); // 调低主光源，避免头顶反光过曝
-            dirLight.position.set(5, 10, 7);
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.55); // 适中主光源，立体感柔和
+            dirLight.position.set(3, 8, 5);
             dirLight.castShadow = true;
             dirLight.shadow.mapSize.width = 1024;
             dirLight.shadow.mapSize.height = 1024;
             scene.add(dirLight);
 
-            const fillLight = new THREE.DirectionalLight(0xE6E6FA, 0.7); // 提高补光
-            fillLight.position.set(-5, 5, -5);
+            const fillLight = new THREE.DirectionalLight(0xdbeafe, 0.25); // 柔和冷色侧面补光
+            fillLight.position.set(-4, 4, -3);
             scene.add(fillLight);
 
             // 5. 创建角色
@@ -662,11 +708,11 @@
             controls = new THREE.OrbitControls(camera, renderer.domElement);
             controls.enableDamping = true;
             controls.dampingFactor = 0.05;
-            controls.minDistance = 3;
-            controls.maxDistance = 15;
+            controls.minDistance = 2.0;
+            controls.maxDistance = 12.0;
             controls.enablePan = true;
             controls.panSpeed = 1.0;
-            controls.target.set(0, 1.2, 0);
+            controls.target.set(0, 0.9, 0);
 
             // 6.5. 初始化鼠标悬停检测
             raycaster = new THREE.Raycaster();
@@ -675,8 +721,9 @@
 
             // 获取加载文字元素，等模型加载完毕再隐藏
             const loadingEl = document.getElementById('loading');
-            if (loadingEl) {
-                loadingEl.innerHTML = '正在加载可爱的小熊模型...';
+            const loadingTextEl = document.getElementById('loading-text');
+            if (loadingTextEl) {
+                loadingTextEl.textContent = '贝贝加载中 (0%)';
             }
 
             // 7. 开始动画循环
@@ -718,16 +765,18 @@
             loader.setDRACOLoader(dracoLoader);
 
             const loadingEl = document.getElementById('loading');
+            const loadingTextEl = document.getElementById('loading-text');
+            const loadingProgressFill = document.getElementById('loading-progress-fill');
 
-            loader.load('./3D/teddybear-v1.glb', function (gltf) {
+            loader.load('./3D/anime+chibi+girl+3d+model.glb', function (gltf) {
                 const model = gltf.scene;
 
-                // 调整模型的缩放，使其大小合适
+                // 调整模型的缩放，使其大小合适（放大至 3.2，更加清晰醒目）
                 const box = new THREE.Box3().setFromObject(model);
                 const size = box.getSize(new THREE.Vector3());
                 const maxDim = Math.max(size.x, size.y, size.z);
                 if (maxDim > 0) {
-                    const scale = 2.5 / maxDim; // 尽量还原之前2单位的高度
+                    const scale = 3.2 / maxDim; // 放大模型尺寸
                     model.scale.set(scale, scale, scale);
                 }
 
@@ -747,36 +796,53 @@
 
                 bearGroup.add(model);
 
-                // 播放自带动画
+                // 播放自带动画（如果有）
                 if (gltf.animations && gltf.animations.length > 0) {
                     mixer = new THREE.AnimationMixer(model);
                     const action = mixer.clipAction(gltf.animations[0]);
                     action.play();
                 }
 
-                // 模型加载完成后隐藏加载提示
-                if (loadingEl) {
-                    loadingEl.style.opacity = 0;
+                // 模型加载完成后更新进度并平滑淡出隐藏
+                if (loadingTextEl) {
+                    loadingTextEl.textContent = '贝贝加载中 (100%)';
                 }
-            }, function (xhr) {
-                if (loadingEl) {
-                    if (xhr.lengthComputable && xhr.total > 0) {
-                        const percentComplete = Math.round((xhr.loaded / xhr.total) * 100);
-                        loadingEl.innerHTML = '正在加载可爱的小熊... ' + percentComplete + '%';
-                    } else {
-                        const mbLoaded = (xhr.loaded / (1024 * 1024)).toFixed(1);
-                        loadingEl.innerHTML = '正在加载可爱的小熊... 已加载 ' + mbLoaded + ' MB';
+                if (loadingProgressFill) {
+                    loadingProgressFill.style.width = '100%';
+                }
+                setTimeout(() => {
+                    if (loadingEl) {
+                        loadingEl.style.opacity = '0';
+                        loadingEl.style.transform = 'translate(-50%, -45%) scale(0.95)';
+                        setTimeout(() => {
+                            loadingEl.style.display = 'none';
+                        }, 500);
                     }
+                }, 300);
+            }, function (xhr) {
+                const total = (xhr.lengthComputable && xhr.total > 0) ? xhr.total : 41662052;
+                const percentComplete = Math.min(100, Math.max(0, Math.round((xhr.loaded / total) * 100)));
+                if (loadingTextEl) {
+                    loadingTextEl.textContent = '贝贝加载中 (' + percentComplete + '%)';
+                } else if (loadingEl) {
+                    loadingEl.innerHTML = '贝贝加载中 (' + percentComplete + '%)';
+                }
+                if (loadingProgressFill) {
+                    loadingProgressFill.style.width = percentComplete + '%';
                 }
             }, function (error) {
                 console.error('加载模型失败:', error);
+                if (loadingTextEl) {
+                    loadingTextEl.textContent = '❌ 加载3D模型失败，请检查网络后刷新';
+                } else if (loadingEl) {
+                    loadingEl.innerHTML = '❌ 加载3D模型失败，请检查网络后刷新';
+                }
                 if (loadingEl) {
-                    loadingEl.innerHTML = '❌ 加载3D模型失败';
-                    loadingEl.style.opacity = 1;
+                    loadingEl.style.opacity = '1';
                 }
             });
 
-            bearGroup.position.y = 0.4;
+            bearGroup.position.y = baseModelY;
         }
 
 
@@ -814,7 +880,7 @@
             sendBtn.disabled = true;
 
             // 3. 准备 Prompt
-            const systemPrompt = `你叫贝贝(Beibei)，一只可爱的3D小熊，有仙女翅膀。你住在数字世界里。你性格活泼、友善，
+            const systemPrompt = `你叫贝贝(Beibei)，可爱的贝雕艺术3D IP形象。你住在数字世界里。你性格活泼、友善，
             喜欢吃蜂蜜、甜点，还喜欢亮晶晶的宝石。你的回答要简短、可爱，多用颜文字(emoji)。如果是中文对话请用中文回复。
             不要长篇大论。贝雕是以有色贝壳为原料，利用天然色泽、纹理及形状，经剪取、车磨、抛光、堆砌、粘贴等工序制成的装饰工艺品。
             其历史可追溯至山顶洞人时期，贝壳被用于串链装饰；商代至秦代贝壳曾作为货币流通，商周时期成为名贵装饰物。
@@ -1088,7 +1154,7 @@
 
         function changeBackground(bg) {
             const backgrounds = {
-                default: { color: 0xeef2f5, fog: 0xeef2f5 },
+                default: { isImage: true },
                 sunset: { color: 0xff9a9e, fog: 0xfecfef },
                 ocean: { color: 0x667eea, fog: 0x764ba2 },
                 forest: { color: 0x11998e, fog: 0x38ef7d },
@@ -1097,26 +1163,69 @@
             };
 
             if (backgrounds[bg]) {
-                scene.background = new THREE.Color(backgrounds[bg].color);
-                scene.fog = new THREE.Fog(backgrounds[bg].fog, 10, 50);
+                if (backgrounds[bg].isImage) {
+                    document.body.style.background = "#eef2f5 url('background/bg4.png') no-repeat center center / cover";
+                    scene.background = null;
+                    scene.fog = null;
+                } else {
+                    document.body.style.background = '#' + backgrounds[bg].color.toString(16).padStart(6, '0');
+                    scene.background = new THREE.Color(backgrounds[bg].color);
+                    scene.fog = new THREE.Fog(backgrounds[bg].fog, 10, 50);
+                }
             }
         }
 
         function takeScreenshot() {
-            renderer.render(scene, camera);
-            const dataURL = renderer.domElement.toDataURL('image/png');
-            const link = document.createElement('a');
-            link.download = `beibei-${Date.now()}.png`;
-            link.href = dataURL;
-            link.click();
-
-            // 显示提示
             const btn = document.getElementById('screenshot-btn');
-            const originalText = btn.innerHTML;
-            btn.innerHTML = '✅ 已保存！';
-            setTimeout(() => {
-                btn.innerHTML = originalText;
-            }, 2000);
+            const originalText = btn ? btn.innerHTML : '';
+            if (btn) btn.innerHTML = '⏳ 保存中...';
+
+            const exportAction = () => {
+                const tempCanvas = document.createElement('canvas');
+                tempCanvas.width = renderer.domElement.width;
+                tempCanvas.height = renderer.domElement.height;
+                const ctx = tempCanvas.getContext('2d');
+
+                renderer.render(scene, camera);
+
+                const finishDownload = () => {
+                    const dataURL = tempCanvas.toDataURL('image/png');
+                    const link = document.createElement('a');
+                    link.download = `beibei-${Date.now()}.png`;
+                    link.href = dataURL;
+                    link.click();
+                    if (btn) {
+                        btn.innerHTML = '✅ 已保存！';
+                        setTimeout(() => { btn.innerHTML = originalText; }, 2000);
+                    }
+                };
+
+                if (scene.background === null) {
+                    const bgImg = new Image();
+                    bgImg.crossOrigin = 'anonymous';
+                    bgImg.src = 'background/bg4.png';
+                    bgImg.onload = () => {
+                        const hRatio = tempCanvas.width / bgImg.width;
+                        const vRatio = tempCanvas.height / bgImg.height;
+                        const ratio = Math.max(hRatio, vRatio);
+                        const shiftX = (tempCanvas.width - bgImg.width * ratio) / 2;
+                        const shiftY = (tempCanvas.height - bgImg.height * ratio) / 2;
+                        ctx.drawImage(bgImg, 0, 0, bgImg.width, bgImg.height,
+                                      shiftX, shiftY, bgImg.width * ratio, bgImg.height * ratio);
+                        ctx.drawImage(renderer.domElement, 0, 0);
+                        finishDownload();
+                    };
+                    bgImg.onerror = () => {
+                        ctx.drawImage(renderer.domElement, 0, 0);
+                        finishDownload();
+                    };
+                } else {
+                    ctx.drawImage(renderer.domElement, 0, 0);
+                    finishDownload();
+                }
+            };
+
+            exportAction();
         }
 
         // animate函数 - 支持所有动画和动作
@@ -1143,7 +1252,7 @@
                             currentAction = null;
                             bearGroup.rotation.y = 0;
                             bearGroup.position.x = 0;
-                            bearGroup.position.y = 0.4;
+                            bearGroup.position.y = baseModelY;
                         }
                         break;
                     case 'wave':
@@ -1167,22 +1276,22 @@
                         break;
                     case 'bow':
                         headGroup.rotation.x = Math.sin(actionTime * 2) * 0.3;
-                        bearGroup.position.y = 0.4 - Math.abs(Math.sin(actionTime * 2)) * 0.2;
+                        bearGroup.position.y = baseModelY - Math.abs(Math.sin(actionTime * 2)) * 0.2;
                         if (actionTime > 1.5) {
                             currentAction = null;
                             headGroup.rotation.x = 0;
-                            bearGroup.position.y = 0.4;
+                            bearGroup.position.y = baseModelY;
                         }
                         break;
                     case 'fly':
-                        bearGroup.position.y = 0.4 + Math.sin(actionTime * 4) * 0.8;
+                        bearGroup.position.y = baseModelY + Math.sin(actionTime * 4) * 0.8;
                         if (wingsGroup) {
                             wingsGroup.children[0].rotation.y = -Math.PI / 6 + Math.sin(actionTime * 20) * 0.5;
                             wingsGroup.children[1].rotation.y = Math.PI / 6 - Math.sin(actionTime * 20) * 0.5;
                         }
                         if (actionTime > 2) {
                             currentAction = null;
-                            bearGroup.position.y = 0.4;
+                            bearGroup.position.y = baseModelY;
                         }
                         break;
                 }
@@ -1193,19 +1302,19 @@
             if (isJumping) {
                 // 跳跃逻辑
                 jumpTime += 0.1;
-                bearGroup.position.y = 0.4 + Math.sin(jumpTime) * 0.5;
+                bearGroup.position.y = baseModelY + Math.sin(jumpTime) * 0.6;
                 if (jumpTime > Math.PI) {
                     isJumping = false;
                     jumpTime = 0;
-                    bearGroup.position.y = 0.4; // 复位
+                    bearGroup.position.y = baseModelY; // 复位
                 }
             } else if (!currentAction) {
                 // 只有在没有动作且不在跳跃时才执行呼吸动画
                 if (breathingEnabled) {
                     // 呼吸浮动
-                    bearGroup.position.y = Math.sin(time * 2) * 0.1 + 0.4;
+                    bearGroup.position.y = Math.sin(time * 2) * 0.06 + baseModelY;
                 } else {
-                    bearGroup.position.y = 0.4;
+                    bearGroup.position.y = baseModelY;
                 }
             }
 

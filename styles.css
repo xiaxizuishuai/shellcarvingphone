@@ -2942,15 +2942,16 @@ body.products-page .app-footer {
 .ip-character-box {
   width: 100%;
   max-width: 100%;
-  aspect-ratio: 1;
+  aspect-ratio: 4 / 5;
   background: linear-gradient(135deg, var(--color-accent), var(--color-secondary));
   border-radius: var(--radius-md);
   display: flex;
   justify-content: center;
   align-items: center;
   box-shadow: var(--shadow-card);
-  padding: 20px;
+  padding: 24px 20px 72px;
   box-sizing: border-box;
+  position: relative;
 }
 
 .ip-character-img {
@@ -2959,12 +2960,8 @@ body.products-page .app-footer {
   width: auto;
   height: auto;
   object-fit: contain;
-  border-radius: var(--radius-md);
   display: block;
-}
-
-.ip-character-box {
-  position: relative;
+  filter: drop-shadow(0 8px 18px rgba(58, 145, 198, 0.28));
 }
 
 .ip-3d-button {
@@ -4972,15 +4969,19 @@ body.ip-page .app-footer {
   }
 
   .ip-character-box {
-    max-width: 260px !important;
+    max-width: 280px !important;
     height: auto !important;
     margin: 0 auto !important;
+    padding: 24px 16px 64px !important;
   }
 
   .ip-character-img {
-    width: 100% !important;
+    width: auto !important;
+    max-width: 100% !important;
+    max-height: 380px !important;
     height: auto !important;
-    border-radius: 16px !important;
+    margin: 0 auto !important;
+    filter: drop-shadow(0 8px 16px rgba(58, 145, 198, 0.28)) !important;
   }
 
   .ip-3d-button {
