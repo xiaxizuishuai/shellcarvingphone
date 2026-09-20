@@ -387,23 +387,518 @@
             box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.3);
         }
 
-        @media (max-width: 768px) {
-            #play-panel {
-                width: 240px;
-                top: 70px;
-                left: 10px;
-                max-height: calc(100vh - 150px);
+        /* =========================================================
+           移动端适配与横屏提示交互系统 (Responsive & Landscape Mode)
+           ========================================================= */
+
+        /* 移动端快捷触发浮动栏 (默认在桌面端隐藏) */
+        .mobile-quick-bar {
+            display: none;
+            position: fixed;
+            z-index: 45;
+            pointer-events: auto;
+        }
+
+        .mobile-nav-btn {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1.5px solid rgba(255, 255, 255, 0.9);
+            border-radius: 999px;
+            padding: 9px 18px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #1e3a5f;
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.12);
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+            outline: none;
+        }
+
+        .mobile-nav-btn:active {
+            transform: scale(0.95);
+        }
+
+        .chat-badge-pulse {
+            width: 8px;
+            height: 8px;
+            background: #ff5e7e;
+            border-radius: 50%;
+            position: absolute;
+            top: 4px;
+            right: 6px;
+            box-shadow: 0 0 0 rgba(255, 94, 126, 0.6);
+            animation: pulseBadge 2s infinite;
+        }
+
+        @keyframes pulseBadge {
+            0% { box-shadow: 0 0 0 0 rgba(255, 94, 126, 0.6); }
+            70% { box-shadow: 0 0 0 6px rgba(255, 94, 126, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 94, 126, 0); }
+        }
+
+        /* 抽屉半透明背景遮罩 */
+        .panel-backdrop {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(10, 20, 35, 0.42);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            z-index: 48;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+        }
+
+        .panel-backdrop.active {
+            display: block;
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* 面板自带的关闭按钮 */
+        .panel-close-btn {
+            display: none;
+            background: rgba(0, 0, 0, 0.06);
+            border: none;
+            border-radius: 50%;
+            width: 28px;
+            height: 28px;
+            font-size: 14px;
+            color: #666;
+            cursor: pointer;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s, transform 0.2s;
+            outline: none;
+            margin-left: auto;
+        }
+
+        .panel-close-btn:hover {
+            background: rgba(0, 0, 0, 0.12);
+            color: #111;
+        }
+
+        .panel-close-btn:active {
+            transform: scale(0.9);
+        }
+
+        /* ================= 提示横屏引导层 ================= */
+        .orientation-guide {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(15, 23, 42, 0.88);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            z-index: 9999;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            box-sizing: border-box;
+            opacity: 1;
+            transition: opacity 0.4s ease, visibility 0.4s ease;
+        }
+
+        .orientation-guide.dismissed {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .orientation-card {
+            background: rgba(255, 255, 255, 0.96);
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+            border-radius: 28px;
+            padding: 32px 24px 24px;
+            max-width: 320px;
+            width: 100%;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            animation: cardAppear 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes cardAppear {
+            0% { transform: scale(0.85) translateY(20px); opacity: 0; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+
+        /* 手机旋转动态图 */
+        .device-rotate-anim {
+            width: 80px;
+            height: 80px;
+            position: relative;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .phone-wrapper {
+            width: 44px;
+            height: 72px;
+            border: 3px solid #1e3a5f;
+            border-radius: 12px;
+            background: #f0f7ff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            box-shadow: 0 8px 20px rgba(30, 58, 95, 0.15);
+            animation: rotatePhoneCycle 2.8s infinite cubic-bezier(0.65, 0, 0.35, 1);
+            transform-origin: center center;
+        }
+
+        .phone-notch {
+            position: absolute;
+            top: 4px;
+            width: 14px;
+            height: 3px;
+            background: #1e3a5f;
+            border-radius: 2px;
+        }
+
+        .phone-screen-content {
+            font-size: 20px;
+            animation: counterRotateIcon 2.8s infinite cubic-bezier(0.65, 0, 0.35, 1);
+        }
+
+        @keyframes rotatePhoneCycle {
+            0%, 20% {
+                transform: rotate(0deg);
+            }
+            50%, 80% {
+                transform: rotate(-90deg);
+            }
+            100% {
+                transform: rotate(0deg);
+            }
+        }
+
+        @keyframes counterRotateIcon {
+            0%, 20% {
+                transform: rotate(0deg) scale(1);
+            }
+            50%, 80% {
+                transform: rotate(90deg) scale(1.15);
+            }
+            100% {
+                transform: rotate(0deg) scale(1);
+            }
+        }
+
+        .rotate-glow {
+            position: absolute;
+            width: 70px;
+            height: 70px;
+            background: radial-gradient(circle, rgba(58, 145, 198, 0.25) 0%, rgba(255, 255, 255, 0) 70%);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        .orientation-title {
+            margin: 0 0 8px 0;
+            font-size: 19px;
+            font-weight: 700;
+            color: #1e3a5f;
+        }
+
+        .orientation-subtitle {
+            margin: 0 0 16px 0;
+            font-size: 13px;
+            line-height: 1.6;
+            color: #5a6e85;
+        }
+
+        .orientation-tips {
+            background: #f0f7ff;
+            border: 1px solid #d0e7ff;
+            border-radius: 12px;
+            padding: 8px 12px;
+            font-size: 11px;
+            line-height: 1.4;
+            color: #2b568c;
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        .tip-badge {
+            font-weight: 700;
+            color: #0070f3;
+            margin-right: 4px;
+        }
+
+        .orientation-actions {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .dismiss-btn {
+            width: 100%;
+            padding: 11px 0;
+            border: 1px solid #cbd5e1;
+            background: #fff;
+            color: #64748b;
+            border-radius: 14px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .dismiss-btn:hover, .dismiss-btn:active {
+            background: #f1f5f9;
+            color: #334155;
+        }
+
+        /* 仅在移动端或窄屏竖屏下激活引导层 */
+        @media screen and (orientation: portrait) and (max-width: 900px) {
+            .orientation-guide:not(.dismissed) {
+                display: flex;
+            }
+        }
+
+        /* 横屏下坚决隐藏引导层 */
+        @media screen and (orientation: landscape) {
+            .orientation-guide {
+                display: none !important;
+                opacity: 0 !important;
+                pointer-events: none !important;
+            }
+        }
+
+        /* =========================================================
+           移动端横屏布局 (Landscape on mobile / height <= 560px)
+           ========================================================= */
+        @media screen and (orientation: landscape) and (max-height: 560px), screen and (max-width: 900px) and (orientation: landscape) {
+            .mobile-quick-bar {
+                display: flex;
+                gap: 10px;
+                bottom: 14px;
+                right: 16px;
+            }
+
+            .panel-close-btn {
+                display: inline-flex;
             }
 
             #back-button {
-                top: 10px;
-                left: 10px;
-                padding: 10px 16px;
+                top: 12px;
+                left: 14px;
+                padding: 7px 14px;
+                font-size: 12px;
+                border-radius: 18px;
+            }
+
+            .controls-info {
+                bottom: 14px;
+                left: 14px;
+                width: auto;
+                text-align: left;
+                font-size: 11px;
+                background: rgba(255, 255, 255, 0.7);
+                backdrop-filter: blur(8px);
+                padding: 4px 10px;
+                border-radius: 12px;
+            }
+
+            /* 玩法面板抽屉化 (左侧滑出) */
+            #play-panel {
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 275px;
+                height: 100vh;
+                max-height: 100vh;
+                border-radius: 0 20px 20px 0;
+                box-sizing: border-box;
+                padding: 16px 18px;
+                margin: 0;
+                transform: translateX(-105%);
+                transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+                z-index: 60;
+                box-shadow: 6px 0 30px rgba(0, 0, 0, 0.2);
+            }
+
+            #play-panel.drawer-open {
+                transform: translateX(0);
+            }
+
+            #play-panel h3 {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                font-size: 16px;
+                margin-bottom: 12px;
+            }
+
+            .play-section {
+                margin-bottom: 14px;
+            }
+
+            .play-section-title {
+                font-size: 12px;
+                margin-bottom: 6px;
+            }
+
+            .play-btn {
+                padding: 7px 10px;
                 font-size: 12px;
             }
 
             .play-buttons {
-                grid-template-columns: 1fr;
+                grid-template-columns: repeat(2, 1fr);
+                gap: 6px;
+            }
+
+            /* 聊天面板抽屉化 (右侧滑出) */
+            #chat-interface {
+                position: fixed;
+                top: 0;
+                right: 0;
+                bottom: 0;
+                width: 320px;
+                height: 100vh;
+                border-radius: 20px 0 0 20px;
+                border: none;
+                box-shadow: -6px 0 30px rgba(0, 0, 0, 0.2);
+                transform: translateX(105%);
+                transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+                z-index: 60;
+                margin: 0;
+            }
+
+            #chat-interface.drawer-open {
+                transform: translateX(0);
+            }
+
+            #chat-header {
+                padding: 12px 14px;
+            }
+
+            #chat-messages {
+                padding: 12px;
+                font-size: 13px;
+            }
+        }
+
+        /* =========================================================
+           移动端竖屏布局 (Portrait on mobile / width <= 768px)
+           ========================================================= */
+        @media screen and (orientation: portrait) and (max-width: 768px) {
+            .mobile-quick-bar {
+                display: flex;
+                gap: 12px;
+                bottom: 24px;
+                left: 50%;
+                transform: translateX(-50%);
+                z-index: 45;
+            }
+
+            .mobile-nav-btn {
+                padding: 10px 20px;
+                font-size: 14px;
+                box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+            }
+
+            .panel-close-btn {
+                display: inline-flex;
+            }
+
+            #back-button {
+                top: 14px;
+                left: 14px;
+                padding: 8px 16px;
+                font-size: 13px;
+                border-radius: 20px;
+            }
+
+            .controls-info {
+                bottom: 74px;
+                font-size: 12px;
+                background: rgba(255, 255, 255, 0.7);
+                backdrop-filter: blur(8px);
+                display: inline-block;
+                width: auto;
+                left: 50%;
+                transform: translateX(-50%);
+                padding: 4px 12px;
+                border-radius: 12px;
+            }
+
+            /* 竖屏下玩法面板变为底部半屏弹窗 (Bottom Sheet) */
+            #play-panel {
+                position: fixed;
+                top: auto;
+                bottom: 0;
+                left: 0;
+                right: 0;
+                width: 100%;
+                max-height: 66vh;
+                border-radius: 24px 24px 0 0;
+                box-sizing: border-box;
+                padding: 20px 20px 30px;
+                margin: 0;
+                transform: translateY(105%);
+                transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+                z-index: 60;
+                box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.25);
+            }
+
+            #play-panel.drawer-open {
+                transform: translateY(0);
+            }
+
+            #play-panel h3 {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                font-size: 17px;
+                margin-bottom: 14px;
+            }
+
+            .play-buttons {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 8px;
+            }
+
+            /* 竖屏下聊天面板变为底部半屏弹窗 */
+            #chat-interface {
+                position: fixed;
+                top: auto;
+                bottom: 0;
+                left: 0;
+                right: 0;
+                width: 100%;
+                height: 72vh;
+                border-radius: 24px 24px 0 0;
+                border: none;
+                box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.25);
+                transform: translateY(105%);
+                transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+                z-index: 60;
+                margin: 0;
+            }
+
+            #chat-interface.drawer-open {
+                transform: translateY(0);
             }
         }
     </style>
@@ -464,6 +959,34 @@
 
 <body>
 
+    <!-- 手机竖屏提示横屏引导层 -->
+    <div id="orientation-guide" class="orientation-guide">
+        <div class="orientation-card">
+            <div class="device-rotate-anim">
+                <div class="phone-wrapper">
+                    <div class="phone-notch"></div>
+                    <div class="phone-screen-content">🐚</div>
+                </div>
+                <div class="rotate-glow"></div>
+            </div>
+            <h3 class="orientation-title">推荐旋转至横屏体验</h3>
+            <p class="orientation-subtitle">
+                贝贝 3D 全景互动专为宽阔视野打造。<br>将手机旋转为横屏，可解锁更佳沉浸式交互与全景视觉！
+            </p>
+            <div class="orientation-tips">
+                <span class="tip-badge">💡 提示</span> 若画面未旋转，请先在手机控制中心开启【自动旋转】
+            </div>
+            <div class="orientation-actions">
+                <button id="dismiss-orientation-btn" class="dismiss-btn">
+                    继续竖屏浏览
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 移动端抽屉背景遮罩 -->
+    <div id="panel-backdrop" class="panel-backdrop"></div>
+
     <div id="loading">
         <div id="loading-text">贝贝加载中 (0%)</div>
         <div class="loading-progress-bar">
@@ -471,7 +994,7 @@
         </div>
     </div>
     <div id="canvas-container"></div>
-    <div class="controls-info">左键旋转 • 滚轮缩放 • 右键平移</div>
+    <div class="controls-info" id="controls-info">左键旋转 • 滚轮缩放 • 右键平移</div>
 
     <!-- 返回按钮 -->
     <a href="ip.html" id="back-button">
@@ -479,9 +1002,25 @@
         <span>返回IP形象</span>
     </a>
 
+    <!-- 移动端浮动操作触发条 -->
+    <div class="mobile-quick-bar">
+        <button id="mobile-play-trigger" class="mobile-nav-btn" type="button">
+            <span>🎮</span>
+            <span>互动玩法</span>
+        </button>
+        <button id="mobile-chat-trigger" class="mobile-nav-btn" type="button">
+            <span>💬</span>
+            <span>贝贝对话</span>
+            <span class="chat-badge-pulse"></span>
+        </button>
+    </div>
+
     <!-- 玩法面板 -->
     <div id="play-panel">
-        <h3>🎮 互动玩法</h3>
+        <h3>
+            <span>🎮 互动玩法</span>
+            <button class="panel-close-btn" id="close-play-panel" type="button" title="收起面板">✕</button>
+        </h3>
 
         <div class="play-section">
             <div class="play-section-title">🎭 动作表演</div>
@@ -550,7 +1089,10 @@
     <div id="chat-interface">
         <div id="chat-header">
             <span>🐻 贝贝 (Beibei)</span>
-            <span style="font-size: 12px; opacity: 0.7;">AI Powered ✨</span>
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <span style="font-size: 12px; opacity: 0.7;">AI Powered ✨</span>
+                <button class="panel-close-btn" id="close-chat-panel" type="button" title="收起面板">✕</button>
+            </div>
         </div>
         <div id="chat-messages">
             <div class="message bot">你好呀！我是贝贝，很高兴见到你！✨ 你想聊点什么吗？</div>
@@ -654,7 +1196,7 @@
             renderer.shadowMap.type = THREE.PCFSoftShadowMap;
             renderer.outputEncoding = THREE.sRGBEncoding;
             renderer.toneMapping = THREE.ACESFilmicToneMapping;
-            renderer.toneMappingExposure = 0.95;
+            renderer.toneMappingExposure = 1.05;
 
             const canvas = renderer.domElement;
             const container = document.getElementById('canvas-container');
@@ -665,23 +1207,32 @@
             }
             container.appendChild(canvas);
 
-            // 4. 灯光设置（柔和舒适光效，避免过曝惨白）
-            const ambientLight = new THREE.AmbientLight(0xfff8f0, 0.45); // 柔和偏暖基础环境光
+            // 4. 灯光设置（柔和明媚微暖光效，光感通透立体）
+            // 柔和微暖基础环境光（温润杏暖白，提升暗面通透度与整体暖意）
+            const ambientLight = new THREE.AmbientLight(0xfff2e6, 0.55);
             scene.add(ambientLight);
 
-            const hemiLight = new THREE.HemisphereLight(0xffffff, 0x667788, 0.3); // 半球自然漫反射光
+            // 半球自然漫反射光（天空微暖白 + 地面暖灰，提升自然明亮度）
+            const hemiLight = new THREE.HemisphereLight(0xfff8f2, 0x948478, 0.35);
             hemiLight.position.set(0, 20, 0);
             scene.add(hemiLight);
 
-            const dirLight = new THREE.DirectionalLight(0xffffff, 0.55); // 适中主光源，立体感柔和
+            // 主光源：明媚柔和的暖阳白光，增强正面高光与暖调明度
+            const dirLight = new THREE.DirectionalLight(0xfff3e4, 0.72);
             dirLight.position.set(3, 8, 5);
             dirLight.castShadow = true;
             dirLight.shadow.mapSize.width = 1024;
             dirLight.shadow.mapSize.height = 1024;
             scene.add(dirLight);
 
-            const fillLight = new THREE.DirectionalLight(0xdbeafe, 0.25); // 柔和冷色侧面补光
-            fillLight.position.set(-4, 4, -3);
+            // 侧后方明亮暖光（暖杏金轮廓光，勾勒明晰的发丝与肩膀温润高光）
+            const warmRimLight = new THREE.DirectionalLight(0xffeedb, 0.52);
+            warmRimLight.position.set(-3.5, 5, -3.5);
+            scene.add(warmRimLight);
+
+            // 清透侧面平衡补光（维持背光侧细节清晰通透）
+            const fillLight = new THREE.DirectionalLight(0xf1f5f9, 0.22);
+            fillLight.position.set(-4, 3, 2);
             scene.add(fillLight);
 
             // 5. 创建角色
@@ -737,6 +1288,99 @@
 
             // 初始化玩法功能
             initPlayFeatures();
+
+            // 初始化移动端响应式与横屏提示交互
+            initMobileResponsive();
+
+            // 首次自适应相机视口
+            onWindowResize();
+        }
+
+        // --- 移动端响应式与横屏提示控制 ---
+        function initMobileResponsive() {
+            const orientationGuide = document.getElementById('orientation-guide');
+            const dismissBtn = document.getElementById('dismiss-orientation-btn');
+            const playTrigger = document.getElementById('mobile-play-trigger');
+            const chatTrigger = document.getElementById('mobile-chat-trigger');
+            const closePlayBtn = document.getElementById('close-play-panel');
+            const closeChatBtn = document.getElementById('close-chat-panel');
+            const backdrop = document.getElementById('panel-backdrop');
+            const playPanel = document.getElementById('play-panel');
+            const chatInterface = document.getElementById('chat-interface');
+            const controlsInfo = document.getElementById('controls-info');
+
+            // 1. 如果用户本次会话已选择继续竖屏，不再重复弹窗打扰
+            if (sessionStorage.getItem('orientation_guide_dismissed') === '1') {
+                if (orientationGuide) {
+                    orientationGuide.classList.add('dismissed');
+                }
+            }
+
+            if (dismissBtn && orientationGuide) {
+                dismissBtn.addEventListener('click', () => {
+                    orientationGuide.classList.add('dismissed');
+                    sessionStorage.setItem('orientation_guide_dismissed', '1');
+                });
+            }
+
+            // 2. 抽屉式面板开关逻辑
+            function closeAllDrawers() {
+                if (playPanel) playPanel.classList.remove('drawer-open');
+                if (chatInterface) chatInterface.classList.remove('drawer-open');
+                if (backdrop) backdrop.classList.remove('active');
+            }
+
+            if (playTrigger && playPanel) {
+                playTrigger.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const isOpen = playPanel.classList.contains('drawer-open');
+                    if (isOpen) {
+                        closeAllDrawers();
+                    } else {
+                        if (chatInterface) chatInterface.classList.remove('drawer-open');
+                        playPanel.classList.add('drawer-open');
+                        if (backdrop) backdrop.classList.add('active');
+                    }
+                });
+            }
+
+            if (chatTrigger && chatInterface) {
+                chatTrigger.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const isOpen = chatInterface.classList.contains('drawer-open');
+                    if (isOpen) {
+                        closeAllDrawers();
+                    } else {
+                        if (playPanel) playPanel.classList.remove('drawer-open');
+                        chatInterface.classList.add('drawer-open');
+                        if (backdrop) backdrop.classList.add('active');
+                    }
+                });
+            }
+
+            if (closePlayBtn) {
+                closePlayBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    closeAllDrawers();
+                });
+            }
+
+            if (closeChatBtn) {
+                closeChatBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    closeAllDrawers();
+                });
+            }
+
+            if (backdrop) {
+                backdrop.addEventListener('click', closeAllDrawers);
+            }
+
+            // 3. 触控设备专属手势操作文案提示
+            const isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+            if (controlsInfo && isTouch) {
+                controlsInfo.textContent = '单指旋转 • 双指缩放 • 双指平移';
+            }
         }
 
         function createCharacter() {
@@ -847,9 +1491,25 @@
 
 
         function onWindowResize() {
-            camera.aspect = window.innerWidth / window.innerHeight;
+            const aspect = window.innerWidth / window.innerHeight;
+            camera.aspect = aspect;
             camera.updateProjectionMatrix();
             renderer.setSize(window.innerWidth, window.innerHeight);
+
+            // 智能相机视距自适应：手机竖屏适当拉远，横屏保持饱满特写
+            if (window.innerWidth < 768 && aspect < 1.0) {
+                // 窄屏竖屏：拉远距离并适度抬高观察视点，全身完整入镜
+                camera.position.set(0, 1.25, 6.4);
+                if (controls) controls.target.set(0, 0.8, 0);
+            } else if (window.innerHeight < 550 && aspect >= 1.0) {
+                // 手机横屏：适当微调高度与距离，避免模型被上下边框切到
+                camera.position.set(0, 1.05, 5.0);
+                if (controls) controls.target.set(0, 0.85, 0);
+            } else {
+                // 桌面常规窗口
+                camera.position.set(0, 1.1, 5.2);
+                if (controls) controls.target.set(0, 0.9, 0);
+            }
         }
 
 

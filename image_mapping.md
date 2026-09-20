@@ -4,7 +4,7 @@
 
 | 线上网页媒体链接 | imagesshell (原始文件名) |
 | ---------------- | ------------------------ |
-| [media_001.jpg](https://xiaxizuishuai.github.io/img/shellcarvingimages/media_001.jpg) | task_01ka3k32e8e4r92h0rkkwd3ece_1763204868_img_1.jpg |
+| [media_001.png](https://xiaxizuishuai.github.io/img/shellcarvingimages/media_001.png) | task_01ka3k32e8e4r92h0rkkwd3ece_1763204868_img_1.jpg |
 | [media_002.png](https://xiaxizuishuai.github.io/img/shellcarvingimages/media_002.png) | 印花1.png |
 | [media_003.png](https://xiaxizuishuai.github.io/img/shellcarvingimages/media_003.png) | 印花2.png |
 | [media_004.jpg](https://xiaxizuishuai.github.io/img/shellcarvingimages/media_004.jpg) | 印花3.jpg |
@@ -21,7 +21,7 @@
 | [media_017.png](https://xiaxizuishuai.github.io/img/shellcarvingimages/media_017.png) | 海洋之韵挂饰2.png |
 | [media_018.jpg](https://xiaxizuishuai.github.io/img/shellcarvingimages/media_018.jpg) | 澳洲鲍鱼贝.jpg |
 | [media_019.jpg](https://xiaxizuishuai.github.io/img/shellcarvingimages/media_019.jpg) | 珍珠贝.jpg |
-| [media_020.jpg](https://xiaxizuishuai.github.io/img/shellcarvingimages/media_020.jpg) | 珍珠贝雕项链.jpg |
+| [media_020.png](https://xiaxizuishuai.github.io/img/shellcarvingimages/media_020.png) | 珍珠贝雕项链.png |
 | [media_021.jpg](https://xiaxizuishuai.github.io/img/shellcarvingimages/media_021.jpg) | 砗磲.jpg |
 | [media_022.jpg](https://xiaxizuishuai.github.io/img/shellcarvingimages/media_022.jpg) | 红口螺.jpg |
 | [media_023.jpg](https://xiaxizuishuai.github.io/img/shellcarvingimages/media_023.jpg) | 设计.jpg |
@@ -32,10 +32,10 @@
 | [media_028.png](https://xiaxizuishuai.github.io/img/shellcarvingimages/media_028.png) | 贝壳2.png |
 | [media_029.jpg](https://xiaxizuishuai.github.io/img/shellcarvingimages/media_029.jpg) | 贝贝.jpg |
 | [media_030.jpg](https://xiaxizuishuai.github.io/img/shellcarvingimages/media_030.jpg) | 贝贝主题T恤1.jpg |
-| [media_031.jpg](https://xiaxizuishuai.github.io/img/shellcarvingimages/media_031.jpg) | 贝贝主题T恤2.jpg |
+| [media_031.png](https://xiaxizuishuai.github.io/img/shellcarvingimages/media_031.png) | 贝贝主题T恤2.png |
 | [media_032.jpg](https://xiaxizuishuai.github.io/img/shellcarvingimages/media_032.jpg) | 贝贝手办.jpg |
 | [media_033.png](https://xiaxizuishuai.github.io/img/shellcarvingimages/media_033.png) | 贝贝手办套装1.png |
-| [media_034.jpg](https://xiaxizuishuai.github.io/img/shellcarvingimages/media_034.jpg) | 贝贝手办套装2.jpg |
+| [media_034.png](https://xiaxizuishuai.github.io/img/shellcarvingimages/media_034.png) | 贝贝手办套装2.png |
 | [media_035.png](https://xiaxizuishuai.github.io/img/shellcarvingimages/media_035.png) | 贝雕DIY套装.png |
 | [media_036.png](https://xiaxizuishuai.github.io/img/shellcarvingimages/media_036.png) | 贝雕艺术图鉴.png |
 | [media_037.jpg](https://xiaxizuishuai.github.io/img/shellcarvingimages/media_037.jpg) | 选材.jpg |

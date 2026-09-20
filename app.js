@@ -23,8 +23,7 @@ const products = [
     price: 298.0,
     images: [
       'https://xiaxizuishuai.github.io/img/shellcarvingimages/media_033.png',
-      'https://xiaxizuishuai.github.io/img/shellcarvingimages/media_034.jpg',
-      'https://xiaxizuishuai.github.io/img/shellcarvingimages/media_032.jpg'
+      'https://xiaxizuishuai.github.io/img/shellcarvingimages/media_034.png'
     ]
   },
   {
@@ -33,7 +32,7 @@ const products = [
     description: '天然珍珠与贝雕艺术完美结合',
     price: 368.0,
     images: [
-      'https://xiaxizuishuai.github.io/img/shellcarvingimages/media_020.jpg'
+      'https://xiaxizuishuai.github.io/img/shellcarvingimages/media_020.png'
     ]
   },
   {
@@ -51,8 +50,7 @@ const products = [
     description: '纯棉材质，贝贝形象设计',
     price: 168.0,
     images: [
-      'https://xiaxizuishuai.github.io/img/shellcarvingimages/media_030.jpg',
-      'https://xiaxizuishuai.github.io/img/shellcarvingimages/media_031.jpg'
+      'https://xiaxizuishuai.github.io/img/shellcarvingimages/media_031.png'
     ]
   },
   {
