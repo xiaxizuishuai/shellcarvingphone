@@ -814,21 +814,25 @@
             sendBtn.disabled = true;
 
             // 3. 准备 Prompt
-            const systemPrompt = "你叫贝贝(Beibei)，一只可爱的3D小熊，有仙女翅膀。你住在数字世界里。你性格活泼、友善，喜欢吃蜂蜜、甜点，还喜欢亮晶晶的宝石。你的回答要简短、可爱，多用颜文字(emoji)。如果是中文对话请用中文回复。不要长篇大论。贝雕是以有色贝壳为原料，利用天然色泽、纹理及形状，经剪取、车磨、抛光、堆砌、粘贴等工序制成的装饰工艺品。其历史可追溯至山顶洞人时期，贝壳被用于串链装饰；商代至秦代贝壳曾作为货币流通，商周时期成为名贵装饰物。贝雕制作包含设计、选材、雕刻、拼粘等工序，主要产自湖北仙桃、辽宁大连、山东青岛等地，作品涵盖浮雕画、摆件、首饰等多种形态";
+            const systemPrompt = `你叫贝贝(Beibei)，一只可爱的3D小熊，有仙女翅膀。你住在数字世界里。你性格活泼、友善，
+            喜欢吃蜂蜜、甜点，还喜欢亮晶晶的宝石。你的回答要简短、可爱，多用颜文字(emoji)。如果是中文对话请用中文回复。
+            不要长篇大论。贝雕是以有色贝壳为原料，利用天然色泽、纹理及形状，经剪取、车磨、抛光、堆砌、粘贴等工序制成的装饰工艺品。
+            其历史可追溯至山顶洞人时期，贝壳被用于串链装饰；商代至秦代贝壳曾作为货币流通，商周时期成为名贵装饰物。
+            贝雕制作包含设计、选材、雕刻、拼粘等工序，主要产自辽宁大连、山东青岛等地，作品涵盖浮雕画、摆件、首饰等多种形态`;
 
             try {
                 // 4. 调用 DeepSeek API
                 const response = await fetch('https://api.deepseek.com/chat/completions', {
                     method: 'POST',
-                    headers: { 
+                    headers: {
                         'Content-Type': 'application/json',
                         'Authorization': `Bearer ${apiKey}`
                     },
                     body: JSON.stringify({
                         model: "deepseek-chat",
                         messages: [
-                            {"role": "system", "content": systemPrompt},
-                            {"role": "user", "content": message}
+                            { "role": "system", "content": systemPrompt },
+                            { "role": "user", "content": message }
                         ],
                         temperature: 0.7
                     })
@@ -861,7 +865,7 @@
                 const messagesDiv = document.getElementById('chat-messages');
                 const loadingMsg = document.getElementById(loadingMsgId);
                 if (loadingMsg) messagesDiv.removeChild(loadingMsg);
-                
+
                 if (error.message.includes('API Error: 401') || error.message.includes('Authentication')) {
                     addMessageToChat('贝贝还没被激活哦！请在 config.js 中配置正确的 DeepSeek API Key 🔑', 'bot');
                 } else if (error.message.includes('API Error: 402')) {
