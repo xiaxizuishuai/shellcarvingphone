@@ -22,4 +22,6 @@ node_modules/
 # 临时文件
 *.tmp
 *.temp
+3D/*_original*.glb
+3D/*_compressed.glb
 

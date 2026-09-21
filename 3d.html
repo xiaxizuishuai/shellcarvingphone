@@ -668,20 +668,11 @@
             color: #334155;
         }
 
-        /* 仅在移动端或窄屏竖屏下激活引导层 */
-        @media screen and (orientation: portrait) and (max-width: 900px) {
-            .orientation-guide:not(.dismissed) {
-                display: flex;
-            }
-        }
-
-        /* 横屏下坚决隐藏引导层 */
-        @media screen and (orientation: landscape) {
-            .orientation-guide {
-                display: none !important;
-                opacity: 0 !important;
-                pointer-events: none !important;
-            }
+        /* 竖屏下默认不阻塞用户，直接呈现 3D 角色；如果需要横屏可随时自由旋转 */
+        .orientation-guide {
+            display: none !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
         }
 
         /* =========================================================
@@ -1403,9 +1394,9 @@
 
             const loader = new THREE.GLTFLoader();
 
-            // 为 GLTFLoader 添加 DRACO 解压支持
+            // 为 GLTFLoader 添加 DRACO 解压支持（优先使用本地 draco 解码器，极速且离线可用）
             const dracoLoader = new THREE.DRACOLoader();
-            dracoLoader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/');
+            dracoLoader.setDecoderPath('draco/');
             loader.setDRACOLoader(dracoLoader);
 
             const loadingEl = document.getElementById('loading');
@@ -1464,7 +1455,7 @@
                     }
                 }, 300);
             }, function (xhr) {
-                const total = (xhr.lengthComputable && xhr.total > 0) ? xhr.total : 41662052;
+                const total = (xhr.lengthComputable && xhr.total > 0) ? xhr.total : 13619784;
                 const percentComplete = Math.min(100, Math.max(0, Math.round((xhr.loaded / total) * 100)));
                 if (loadingTextEl) {
                     loadingTextEl.textContent = '贝贝加载中 (' + percentComplete + '%)';
