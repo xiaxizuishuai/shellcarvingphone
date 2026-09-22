@@ -436,9 +436,17 @@
         }
 
         @keyframes pulseBadge {
-            0% { box-shadow: 0 0 0 0 rgba(255, 94, 126, 0.6); }
-            70% { box-shadow: 0 0 0 6px rgba(255, 94, 126, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(255, 94, 126, 0); }
+            0% {
+                box-shadow: 0 0 0 0 rgba(255, 94, 126, 0.6);
+            }
+
+            70% {
+                box-shadow: 0 0 0 6px rgba(255, 94, 126, 0);
+            }
+
+            100% {
+                box-shadow: 0 0 0 0 rgba(255, 94, 126, 0);
+            }
         }
 
         /* 抽屉半透明背景遮罩 */
@@ -533,8 +541,15 @@
         }
 
         @keyframes cardAppear {
-            0% { transform: scale(0.85) translateY(20px); opacity: 0; }
-            100% { transform: scale(1) translateY(0); opacity: 1; }
+            0% {
+                transform: scale(0.85) translateY(20px);
+                opacity: 0;
+            }
+
+            100% {
+                transform: scale(1) translateY(0);
+                opacity: 1;
+            }
         }
 
         /* 手机旋转动态图 */
@@ -579,24 +594,34 @@
         }
 
         @keyframes rotatePhoneCycle {
-            0%, 20% {
+
+            0%,
+            20% {
                 transform: rotate(0deg);
             }
-            50%, 80% {
+
+            50%,
+            80% {
                 transform: rotate(-90deg);
             }
+
             100% {
                 transform: rotate(0deg);
             }
         }
 
         @keyframes counterRotateIcon {
-            0%, 20% {
+
+            0%,
+            20% {
                 transform: rotate(0deg) scale(1);
             }
-            50%, 80% {
+
+            50%,
+            80% {
                 transform: rotate(90deg) scale(1.15);
             }
+
             100% {
                 transform: rotate(0deg) scale(1);
             }
@@ -663,7 +688,8 @@
             transition: all 0.2s;
         }
 
-        .dismiss-btn:hover, .dismiss-btn:active {
+        .dismiss-btn:hover,
+        .dismiss-btn:active {
             background: #f1f5f9;
             color: #334155;
         }
@@ -678,7 +704,8 @@
         /* =========================================================
            移动端横屏布局 (Landscape on mobile / height <= 560px)
            ========================================================= */
-        @media screen and (orientation: landscape) and (max-height: 560px), screen and (max-width: 900px) and (orientation: landscape) {
+        @media screen and (orientation: landscape) and (max-height: 560px),
+        screen and (max-width: 900px) and (orientation: landscape) {
             .mobile-quick-bar {
                 display: flex;
                 gap: 10px;
@@ -1079,14 +1106,15 @@
     <!-- 聊天界面 -->
     <div id="chat-interface">
         <div id="chat-header">
-            <span>🐻 贝贝 (Beibei)</span>
+            <span>贝贝 (Beibei)</span>
             <div style="display: flex; align-items: center; gap: 8px;">
                 <span style="font-size: 12px; opacity: 0.7;">AI Powered ✨</span>
                 <button class="panel-close-btn" id="close-chat-panel" type="button" title="收起面板">✕</button>
             </div>
         </div>
         <div id="chat-messages">
-            <div class="message bot">你好呀！我是贝贝，很高兴见到你！✨ 你想聊点什么吗？</div>
+            <div class="message bot">您好！我是贝贝，您的贝雕艺术与数字体验向导。在这里，您可以2D设计图案、3D体验雕刻，或探索贝壳博物馆。关于非遗贝雕历史、工序工艺或文创产品，随时问我哦！✨
+            </div>
         </div>
         <div id="chat-input-area">
             <input type="text" id="user-input" placeholder="和贝贝聊天..." autocomplete="off">
@@ -1530,12 +1558,56 @@
             const sendBtn = document.getElementById('send-btn');
             sendBtn.disabled = true;
 
-            // 3. 准备 Prompt
-            const systemPrompt = `你叫贝贝(Beibei)，可爱的贝雕艺术3D IP形象。你住在数字世界里。你性格活泼、友善，
-            喜欢吃蜂蜜、甜点，还喜欢亮晶晶的宝石。你的回答要简短、可爱，多用颜文字(emoji)。如果是中文对话请用中文回复。
-            不要长篇大论。贝雕是以有色贝壳为原料，利用天然色泽、纹理及形状，经剪取、车磨、抛光、堆砌、粘贴等工序制成的装饰工艺品。
-            其历史可追溯至山顶洞人时期，贝壳被用于串链装饰；商代至秦代贝壳曾作为货币流通，商周时期成为名贵装饰物。
-            贝雕制作包含设计、选材、雕刻、拼粘等工序，主要产自辽宁大连、山东青岛等地，作品涵盖浮雕画、摆件、首饰等多种形态`;
+            // 3. 准备系统设定与 Few-Shot 样本
+            const systemPrompt = `你是“贝贝(Beibei)”，中国非物质文化遗产·贝雕艺术的3D数字文化导师与平台向导。
+你具有深厚的传统贝雕工艺造诣、历史文化底蕴与现代审美。你的言谈温雅博学、专业严谨、条理清晰且富有亲和力，彻底告别低幼化表达与无营养卖萌。当用户探讨贝雕相关知识时，请给出严谨专业、结构清晰且有深度的回答。
+
+【平台核心使命与体验】
+平台理念：致力于让每位用户“了解贝雕、体验贝雕、爱上贝雕”。
+平台四大核心功能体系：
+1. 2D设计贝雕图案：支持用户在线自由构思、绘制与设计贝雕图纹，融合传统吉祥纹样与新国潮艺术元素；
+2. 3D体验贝雕雕刻：数字化沉浸式交互，让用户亲身体验开料、车磨打磨与立体浮雕雕刻的非遗工匠技艺；
+3. 贝壳博物馆：全方位360°近距离观察各类天然贝壳的原生肌理、珍珠虹彩与结构特征，激发艺术创作灵感；
+4. 数字藏品馆与创作者社区：精美贝雕作品将收录入数字藏品馆永久珍藏，与广大非遗手艺人和爱好者互动交流，共同构建健康优良的贝雕共创社区。
+
+【核心文创与工艺产品矩阵】
+平台主要产品包括：
+- 海洋之韵挂饰：撷取天然贝壳虹彩，融合海洋灵动意象的精致车挂/家居装饰；
+- 贝贝手办套装：以数字IP贝贝为原型的珍藏级高精度实体艺术手办套装；
+- 珍珠贝雕项链：精选天然优质珍珠母贝/白蝶贝巧雕细琢的轻奢国风首饰；
+- 贝雕艺术图鉴：系统收录千年贝雕历史流派、名家孤品与技艺秘籍的珍藏图册；
+- 贝贝主题T恤：将新国潮贝雕图腾与亲肤环保面料结合的年轻态时尚服饰；
+- 贝雕工艺DIY套装：配置天然原贝、专业安全雕刻打磨工具与图文指引，让爱好者在家即可亲身体验非遗手作。
+
+【贝雕专业知识要点】
+- 艺术精髓：因材施艺，借色生辉。巧妙利用有色贝壳（如鲍鱼贝、白蝶贝、夜光螺等）的天然色泽、珍珠层光泽、生长纹理与起伏形状。
+- 六大标准工序：构思设计（起稿定图）→ 选材分色（依图挑贝）→ 剪取破料（依样切割）→ 车磨雕刻（浮雕、透雕、微雕）→ 拼组堆砌（立体分层镶嵌）→ 抛光装裱（抛光显色、配座成器）。
+- 历史脉络：山顶洞人穿孔贝饰（萌芽）→ 商周贝币流通与青铜器螺钿镶嵌 → 唐宋明清螺钿漆器巅峰 → 现代立体浮雕与数智非遗共创。
+
+【回答规范】
+- 遇到贝雕工艺、历史、材料、鉴赏等问题，必须条理分明、专业严谨地作答，体现大师级非遗文化底蕴；
+- 恰当自然地引导用户使用平台功能（如推荐到“贝壳博物馆”观察贝壳激发灵感、去“2D设计”构思图案、“3D雕刻”亲手体验、或将作品收录到“数字藏品馆”），并熟练介绍我们的核心产品（海洋之韵挂饰、贝贝手办套装、珍珠贝雕项链、贝雕艺术图鉴、贝贝主题T恤、贝雕工艺DIY套装）；
+- 回答温雅大方，条理清晰，可使用结构化标点与列表排版。`;
+
+            // Few-Shot 样本示范（让模型严格遵循专业深入、结构化与亲和典雅的回答风格）
+            const fewShotMessages = [
+                {
+                    role: "user",
+                    content: "贝雕的制作流程是怎样的？为什么不同贝壳在光线下呈现的光泽不一样？"
+                },
+                {
+                    role: "assistant",
+                    content: "您好！贝雕是一门“因材施艺、借色生辉”的古老非遗艺术。其制作流程凝聚着千百年匠人的心血，标准工序可概括为六大步骤：\n\n1. **构思设计**：依据贝壳的天然曲面弧度，绘制严谨的纹样画稿；\n2. **选材分色**：匠人需甄选鲍鱼贝、白蝶贝、夜光螺等不同贝种，依画稿各部位的明暗与色泽严谨配料；\n3. **剪取破料**：依照设计图样放样划线，精准切割分割出构件坯料；\n4. **车磨雕刻**：运用车磨微雕、浮雕、透雕等精湛技法，琢磨出花瓣、羽毛等纤毫毕现的立体起伏；\n5. **拼组堆砌**：按构图层层黏合镶嵌，以高低错落营造丰富的立体纵深感；\n6. **抛光精裱**：经多道细目抛光唤醒贝壳内蕴的天然珍珠光泽，并配以红木底座或画框精裱成器。\n\n至于光泽差异，源于贝壳内壁特殊的微观构造——由数万层仅几百纳米厚的碳酸钙（文石晶体）薄片与有机基质交替层叠形成的“珍珠层”。当自然光照射时，会产生多光束的物理薄膜干涉与衍射效应。不同贝种（如泛蓝绿金属光的鲍鱼贝、泛银白柔光的白蝶贝）因晶体排列厚度与微量色素差异，在不同视角下便会变幻出迷人的虹彩。\n\n如果您想近距离探索这些天然贝壳的微观质感，欢迎进入我们平台的【贝壳博物馆】全方位观察；也可以在【3D体验贝雕雕刻】中，亲自感受打磨与浮雕的工匠乐趣！"
+                },
+                {
+                    role: "user",
+                    content: "你们平台具体能做什么？有没有什么推荐的贝雕周边产品？"
+                },
+                {
+                    role: "assistant",
+                    content: "欢迎来到贝雕数智文化空间！我们秉承“了解贝雕、体验贝雕、爱上贝雕”的初心，致力于为大众打造沉浸式的非遗传承平台：\n\n🏛️ **平台四大核心功能体系**：\n1. **贝壳博物馆**：360°近距离观赏各类珍稀天然贝壳的色泽与纹理，探秘海洋生物美学，为创作汲取灵感；\n2. **2D设计贝雕图案**：在线发挥创思，将传统非遗纹样与现代国潮美学自由结合，生成专属图纸；\n3. **3D体验贝雕雕刻**：数字化沉浸式交互，亲历切料、车磨打磨与立体雕刻全流程，领略指尖匠心；\n4. **数字藏品馆与创作者社区**：您的优秀雕刻作品将有机会纳入数字藏品馆永久珍藏，与广大传统工艺爱好者交流共创，共享优良活跃的非遗社区。\n\n🎁 **平台核心文创与工艺产品矩阵**：\n若想在日常生活中感受贝雕之美，我们为您准备了六款兼具审美与收藏价值的诚意之作：\n• **海洋之韵挂饰**：以天然贝光映衬海洋灵动律动，典雅精致；\n• **贝贝手办套装**：以我的3D形象为原型打造的高精度实体艺术手办；\n• **珍珠贝雕项链**：优选天然珍珠母贝匠心微雕的轻奢国风首饰；\n• **贝雕艺术图鉴**：详实收录千年贝雕源流、大师经典孤品与流派传承的珍藏画册；\n• **贝贝主题T恤**：将非遗文化图腾与现代潮流服饰完美融合的时尚单品；\n• **贝雕工艺DIY套装**：配备原贝素材、安全雕刻工具与图文指引，让您在家也能亲手打造属于自己的非遗贝雕。\n\n您可以先到贝壳博物馆逛逛，开启您的非遗探秘之旅！"
+                }
+            ];
 
             try {
                 // 4. 调用 DeepSeek API
@@ -1548,8 +1620,9 @@
                     body: JSON.stringify({
                         model: "deepseek-chat",
                         messages: [
-                            { "role": "system", "content": systemPrompt },
-                            { "role": "user", "content": message }
+                            { role: "system", content: systemPrompt },
+                            ...fewShotMessages,
+                            { role: "user", content: message }
                         ],
                         temperature: 0.7
                     })
@@ -1862,7 +1935,7 @@
                         const shiftX = (tempCanvas.width - bgImg.width * ratio) / 2;
                         const shiftY = (tempCanvas.height - bgImg.height * ratio) / 2;
                         ctx.drawImage(bgImg, 0, 0, bgImg.width, bgImg.height,
-                                      shiftX, shiftY, bgImg.width * ratio, bgImg.height * ratio);
+                            shiftX, shiftY, bgImg.width * ratio, bgImg.height * ratio);
                         ctx.drawImage(renderer.domElement, 0, 0);
                         finishDownload();
                     };
