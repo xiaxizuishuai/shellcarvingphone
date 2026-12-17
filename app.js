@@ -491,14 +491,15 @@ function wireUI() {
   initImageViewerTouch();
 }
 
-// 首页视频智能按需懒加载：当且仅当视频进入视口时才载入资源，消除首屏阻塞
+// 视频智能按需懒加载：当且仅当视频进入视口时才载入资源，消除首屏阻塞
 function initVideoLazyLoad() {
-  const video = document.querySelector('.feature-video[data-src]');
-  if (!video) return;
+  const videos = Array.from(document.querySelectorAll('video[data-src]'));
+  if (videos.length === 0) return;
 
-  const loadVideo = () => {
+  const loadVideo = (video) => {
     const src = video.getAttribute('data-src');
-    if (src && !video.currentSrc) {
+    if (src && !video.currentSrc && !video.dataset.loaded) {
+      video.dataset.loaded = '1';
       const source = video.querySelector('source');
       if (source) {
         source.src = src;
@@ -515,16 +516,16 @@ function initVideoLazyLoad() {
     const observer = new IntersectionObserver((entries, obs) => {
       entries.forEach(entry => {
         if (entry.isIntersecting) {
-          loadVideo();
-          obs.unobserve(video);
+          loadVideo(entry.target);
+          obs.unobserve(entry.target);
         }
       });
     }, { rootMargin: '150px 0px', threshold: 0.1 });
-    observer.observe(video);
+    videos.forEach(video => observer.observe(video));
   } else {
     // 降级兜底：延迟触发
     window.addEventListener('load', () => {
-      setTimeout(loadVideo, 2000);
+      setTimeout(() => videos.forEach(loadVideo), 2000);
     });
   }
 }

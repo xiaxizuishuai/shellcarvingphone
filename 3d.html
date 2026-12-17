@@ -5,11 +5,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>3D IP形象 - 贝贝 (AI互动版)</title>
+    <link rel="preload" as="image" href="background4.webp" type="image/webp" fetchpriority="high">
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <style>
         body {
             margin: 0;
             overflow: hidden;
-            background: #eef2f5 url('background/bg4.png') no-repeat center center / cover;
+            background: #eef2f5 url('background4.webp') no-repeat center center / cover;
             background-attachment: fixed;
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         }
@@ -1066,7 +1069,7 @@
             <div class="play-section-title">🎨 背景切换</div>
             <div class="background-selector">
                 <div class="bg-option active" data-bg="default"
-                    style="background: url('background/bg4.png') center/cover no-repeat;" title="贝雕原画背景"></div>
+                    style="background: url('background4.webp') center/cover no-repeat;" title="贝雕原画背景"></div>
                 <div class="bg-option" data-bg="sunset" style="background: linear-gradient(135deg, #ff9a9e, #fecfef);">
                 </div>
                 <div class="bg-option" data-bg="ocean" style="background: linear-gradient(135deg, #667eea, #764ba2);">
@@ -1888,7 +1891,7 @@
 
             if (backgrounds[bg]) {
                 if (backgrounds[bg].isImage) {
-                    document.body.style.background = "#eef2f5 url('background/bg4.png') no-repeat center center / cover";
+                    document.body.style.background = "#eef2f5 url('background4.webp') no-repeat center center / cover";
                     scene.background = null;
                     scene.fog = null;
                 } else {
@@ -1927,7 +1930,7 @@
                 if (scene.background === null) {
                     const bgImg = new Image();
                     bgImg.crossOrigin = 'anonymous';
-                    bgImg.src = 'background/bg4.png';
+                    bgImg.src = 'background4.webp';
                     bgImg.onload = () => {
                         const hRatio = tempCanvas.width / bgImg.width;
                         const vRatio = tempCanvas.height / bgImg.height;
