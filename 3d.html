@@ -37,17 +37,43 @@
             box-shadow: 0 12px 36px rgba(0, 0, 0, 0.12);
             border: 1px solid rgba(255, 255, 255, 0.95);
             color: #1e3a5f;
-            font-size: 1.1rem;
+            font-size: 1.05rem;
             font-weight: 600;
-            pointer-events: none;
+            pointer-events: auto;
             transition: opacity 0.5s, transform 0.5s;
             z-index: 100;
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 12px;
-            min-width: 220px;
+            gap: 10px;
+            min-width: 230px;
+            max-width: 82vw;
             text-align: center;
+        }
+
+        .loading-sub {
+            font-size: 12px;
+            font-weight: 500;
+            color: #5a718a;
+            min-height: 16px;
+        }
+
+        .loading-retry-btn {
+            display: none;
+            margin-top: 4px;
+            padding: 8px 20px;
+            border: none;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #3A91C6, #3CB7A3);
+            color: #fff;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(58, 145, 198, 0.3);
+        }
+
+        .loading-retry-btn:active {
+            transform: scale(0.96);
         }
 
         .loading-progress-bar {
@@ -850,7 +876,7 @@
             }
 
             .controls-info {
-                bottom: 74px;
+                bottom: 86px;
                 font-size: 12px;
                 background: rgba(255, 255, 255, 0.7);
                 backdrop-filter: blur(8px);
@@ -921,55 +947,8 @@
             }
         }
     </style>
-    <!-- 引入本地 Three.js 核心与加载器（纯标准 glTF 2.0，无需 Draco/WASM 解码器） -->
-    <script src="vendor/three/three.min.js"></script>
-    <script src="vendor/three/OrbitControls.js"></script>
-    <script src="vendor/three/GLTFLoader.js"></script>
-    <!-- 引入配置文件 -->
-    <script src="config.js"></script>
-    <script>
-        // 确保Three.js和OrbitControls已加载
-        function checkLibraries() {
-            if (typeof THREE === 'undefined') {
-                console.error('Three.js未加载！');
-                const loadingEl = document.getElementById('loading');
-                if (loadingEl) {
-                    loadingEl.innerHTML = '❌ Three.js库加载失败，请检查网络连接后刷新页面';
-                }
-                return false;
-            }
-
-            // 等待OrbitControls加载（可能需要一点时间）
-            if (typeof THREE.OrbitControls === 'undefined') {
-                console.warn('OrbitControls未加载，尝试备用方案...');
-                // 尝试使用unpkg CDN
-                const script = document.createElement('script');
-                script.src = 'https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js';
-                script.onload = function () {
-                    console.log('OrbitControls从备用CDN加载成功');
-                };
-                script.onerror = function () {
-                    console.error('OrbitControls加载失败！');
-                    const loadingEl = document.getElementById('loading');
-                    if (loadingEl) {
-                        loadingEl.innerHTML = '❌ OrbitControls加载失败，请检查网络连接后刷新页面';
-                    }
-                };
-                document.head.appendChild(script);
-                return false;
-            }
-            return true;
-        }
-
-        // 页面加载完成后检查
-        window.addEventListener('load', function () {
-            setTimeout(function () {
-                if (!checkLibraries()) {
-                    console.error('库加载检查失败');
-                }
-            }, 100);
-        });
-    </script>
+    <!-- 3D 引擎与模型在 body 就绪后并行分片拉取（含卡顿检测与自动断点续传重试），避免首屏白屏和中途卡死 -->
+    <script src="config.js" async></script>
 </head>
 
 <body>
@@ -1007,6 +986,8 @@
         <div class="loading-progress-bar">
             <div id="loading-progress-fill" class="loading-progress-fill"></div>
         </div>
+        <div id="loading-sub" class="loading-sub">正在建立高速通道...</div>
+        <button id="loading-retry-btn" class="loading-retry-btn" type="button">点击重新加载</button>
     </div>
     <div id="canvas-container"></div>
     <div class="controls-info" id="controls-info">左键旋转 • 滚轮缩放 • 右键平移</div>
@@ -1121,31 +1102,387 @@
 
     <script>
         // --- DeepSeek API Configuration ---
-        // config.js 里若用 const CONFIG = {...}，不会挂到 window 上，需读全局 CONFIG 或 window.CONFIG
+        // config.js 异步加载，发送消息时动态读取，避免阻塞 3D 首屏渲染
         if (typeof window.CONFIG === 'undefined') {
             window.CONFIG = {};
         }
-        const globalConfig =
-            typeof CONFIG !== 'undefined' ? CONFIG : window.CONFIG;
 
-        // 从配置文件读取 API Key
-        const apiKey = globalConfig && globalConfig.DEEPSEEK_API_KEY ? globalConfig.DEEPSEEK_API_KEY : "";
-
-        // 检查 API Key 是否配置
-        if (!apiKey) {
-            console.warn("⚠️ DeepSeek API Key 未配置！请在 config.js 中设置 DEEPSEEK_API_KEY");
+        function getDeepSeekApiKey() {
+            const cfg = typeof CONFIG !== 'undefined' ? CONFIG : window.CONFIG;
+            return cfg && cfg.DEEPSEEK_API_KEY ? cfg.DEEPSEEK_API_KEY : "";
         }
 
-        // DOM 就绪即刻启动 3D 场景与模型拉取，无需等待背景图 load 完成
+        // --- 高可靠并行分片加载器（专治微信内置浏览器 + 海外服务器中途卡死） ---
+        const ASSET_VERSION = '20261217f';
+        const THREE_BUNDLE_URL = './vendor/three/three-bundle.min.js';
+        const THREE_BUNDLE_EXPECTED_BYTES = 726377;
+        const MODEL_FALLBACK_URL = './3D/beibei.glb';
+        const MODEL_TOTAL_BYTES = 273104;
+        const MODEL_CHUNKS = [
+            { url: './3D/beibei_v3.p0.bin', size: 68276 },
+            { url: './3D/beibei_v3.p1.bin', size: 68276 },
+            { url: './3D/beibei_v3.p2.bin', size: 68276 },
+            { url: './3D/beibei_v3.p3.bin', size: 68276 }
+        ];
+
+        // 已完成的分片常驻内存，即使局部波动重试也不会丢失已下载进度
+        const cachedChunkBuffers = new Array(MODEL_CHUNKS.length).fill(null);
+        let cachedModelArrayBuffer = null;
+        let uiEventsBound = false;
+        let sceneInitialized = false;
+        let isBootstrapping = false;
+        let maxDisplayedPct = 0;
+
+        function setLoadingUI(pct, text, subText, showRetry) {
+            const loadingEl = document.getElementById('loading');
+            const loadingTextEl = document.getElementById('loading-text');
+            const loadingFillEl = document.getElementById('loading-progress-fill');
+            const loadingSubEl = document.getElementById('loading-sub');
+            const retryBtn = document.getElementById('loading-retry-btn');
+
+            if (loadingEl) {
+                loadingEl.style.display = 'flex';
+                loadingEl.style.opacity = '1';
+                loadingEl.style.transform = 'translate(-50%, -50%)';
+            }
+            if (typeof pct === 'number') {
+                const clamped = Math.max(maxDisplayedPct, Math.min(100, Math.round(pct)));
+                maxDisplayedPct = clamped;
+                if (loadingFillEl) loadingFillEl.style.width = clamped + '%';
+            }
+            if (text && loadingTextEl) loadingTextEl.textContent = text;
+            if (typeof subText === 'string' && loadingSubEl) loadingSubEl.textContent = subText;
+            if (retryBtn) retryBtn.style.display = showRetry ? 'inline-block' : 'none';
+        }
+
+        function fetchWithWatchdog(url, opts) {
+            const responseType = opts.responseType || 'arraybuffer';
+            const expectedSize = opts.expectedSize || 0;
+            const strictSize = !!opts.strictSize;
+            const stallTimeoutMs = opts.stallTimeoutMs || 6000;
+            const maxTimeoutMs = opts.maxTimeoutMs || 18000;
+            const onProgress = opts.onProgress;
+
+            return new Promise((resolve, reject) => {
+                const xhr = new XMLHttpRequest();
+                let settled = false;
+                let lastLoaded = 0;
+                const startTime = Date.now();
+                let lastActivity = startTime;
+
+                const watchdog = setInterval(() => {
+                    if (settled) return;
+                    const now = Date.now();
+                    if (now - lastActivity > stallTimeoutMs) {
+                        finishErr(new Error('STALL_TIMEOUT'));
+                    } else if (now - startTime > maxTimeoutMs) {
+                        finishErr(new Error('MAX_TIMEOUT'));
+                    }
+                }, 500);
+
+                function cleanup() {
+                    clearInterval(watchdog);
+                }
+
+                function finishOk(val) {
+                    if (settled) return;
+                    settled = true;
+                    cleanup();
+                    resolve(val);
+                }
+
+                function finishErr(err) {
+                    if (settled) return;
+                    settled = true;
+                    cleanup();
+                    try { xhr.abort(); } catch (e) {}
+                    reject(err);
+                }
+
+                xhr.open('GET', url, true);
+                xhr.responseType = responseType;
+
+                xhr.onprogress = function (e) {
+                    if (settled) return;
+                    if (e.loaded > lastLoaded) {
+                        lastLoaded = e.loaded;
+                        lastActivity = Date.now();
+                    }
+                    if (onProgress) {
+                        const total = (e.lengthComputable && e.total > 0) ? e.total : expectedSize;
+                        onProgress(e.loaded, total);
+                    }
+                };
+
+                xhr.onload = function () {
+                    if (settled) return;
+                    if (xhr.status < 200 || xhr.status >= 300) {
+                        finishErr(new Error('HTTP_' + xhr.status));
+                        return;
+                    }
+                    const resp = xhr.response;
+                    if (responseType === 'arraybuffer') {
+                        if (!resp || !(resp instanceof ArrayBuffer) || resp.byteLength === 0) {
+                            finishErr(new Error('EMPTY_BINARY'));
+                            return;
+                        }
+                        if (strictSize && expectedSize > 0 && resp.byteLength !== expectedSize) {
+                            finishErr(new Error('TRUNCATED_' + resp.byteLength + '_' + expectedSize));
+                            return;
+                        }
+                    } else if (!resp || typeof resp !== 'string' || resp.length < 1000) {
+                        finishErr(new Error('EMPTY_SCRIPT'));
+                        return;
+                    }
+                    if (onProgress && expectedSize > 0) {
+                        onProgress(expectedSize, expectedSize);
+                    }
+                    finishOk(resp);
+                };
+
+                xhr.onerror = function () { finishErr(new Error('NETWORK_ERROR')); };
+                xhr.onabort = function () { finishErr(new Error('ABORTED')); };
+                xhr.ontimeout = function () { finishErr(new Error('XHR_TIMEOUT')); };
+
+                try {
+                    xhr.send();
+                } catch (sendErr) {
+                    finishErr(sendErr);
+                }
+            });
+        }
+
+        async function fetchWithRetry(baseUrl, opts) {
+            const maxRetries = opts.maxRetries !== undefined ? opts.maxRetries : 5;
+            const delays = [350, 700, 1200, 1800, 2600];
+            let lastErr = null;
+
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                // 首次请求保持干净的缓存 URL（二次访问直出 0ms），重试时附加随机参数强制切新连接
+                const reqUrl = attempt === 0
+                    ? `${baseUrl}?v=${ASSET_VERSION}`
+                    : `${baseUrl}?v=${ASSET_VERSION}&r=${attempt}_${Date.now()}`;
+                try {
+                    return await fetchWithWatchdog(reqUrl, opts);
+                } catch (err) {
+                    lastErr = err;
+                    if (attempt < maxRetries) {
+                        if (opts.onRetry) opts.onRetry(attempt + 1, maxRetries, err);
+                        const waitMs = delays[Math.min(attempt, delays.length - 1)];
+                        await new Promise(r => setTimeout(r, waitMs));
+                    }
+                }
+            }
+            throw lastErr || new Error('DOWNLOAD_FAILED');
+        }
+
+        function isThreeReady() {
+            return typeof window.THREE !== 'undefined' &&
+                typeof window.THREE.OrbitControls !== 'undefined' &&
+                typeof window.THREE.GLTFLoader !== 'undefined';
+        }
+
+        function isValidGlbHeader(arrayBuffer) {
+            if (!arrayBuffer || arrayBuffer.byteLength < 20) return false;
+            const view = new DataView(arrayBuffer);
+            return view.getUint32(0, true) === 0x46546C67; // 'glTF'
+        }
+
+        async function loadThreeEngine(onRatio, onRetryNotice) {
+            if (isThreeReady()) {
+                onRatio(1);
+                return;
+            }
+            const code = await fetchWithRetry(THREE_BUNDLE_URL, {
+                responseType: 'text',
+                expectedSize: THREE_BUNDLE_EXPECTED_BYTES,
+                stallTimeoutMs: 7500,
+                maxTimeoutMs: 24000,
+                maxRetries: 5,
+                onProgress: (loaded, total) => {
+                    const denom = total > 0 ? total : THREE_BUNDLE_EXPECTED_BYTES;
+                    onRatio(Math.min(0.99, loaded / denom));
+                },
+                onRetry: (attempt, maxRetries) => {
+                    onRetryNotice(`网络波动，引擎自动重连 (${attempt}/${maxRetries})...`);
+                }
+            });
+
+            const script = document.createElement('script');
+            script.text = code;
+            document.head.appendChild(script);
+
+            if (!isThreeReady()) {
+                throw new Error('Three.js 引擎初始化异常');
+            }
+            onRatio(1);
+        }
+
+        async function downloadModelInChunks(onRatio, onRetryNotice) {
+            if (cachedModelArrayBuffer && isValidGlbHeader(cachedModelArrayBuffer)) {
+                onRatio(1);
+                return cachedModelArrayBuffer;
+            }
+
+            const chunkLoaded = MODEL_CHUNKS.map((c, idx) => cachedChunkBuffers[idx] ? c.size : 0);
+            const emitTotalRatio = () => {
+                let sum = 0;
+                for (let i = 0; i < chunkLoaded.length; i++) sum += chunkLoaded[i];
+                onRatio(Math.min(0.99, sum / MODEL_TOTAL_BYTES));
+            };
+            emitTotalRatio();
+
+            const pendingIndices = [];
+            for (let i = 0; i < MODEL_CHUNKS.length; i++) {
+                if (!cachedChunkBuffers[i]) pendingIndices.push(i);
+            }
+
+            const CONCURRENCY = 2;
+            let cursor = 0;
+
+            async function worker() {
+                while (cursor < pendingIndices.length) {
+                    const idx = pendingIndices[cursor++];
+                    const part = MODEL_CHUNKS[idx];
+                    const buf = await fetchWithRetry(part.url, {
+                        responseType: 'arraybuffer',
+                        expectedSize: part.size,
+                        strictSize: true,
+                        stallTimeoutMs: 5500,
+                        maxTimeoutMs: 15000,
+                        maxRetries: 5,
+                        onProgress: (loaded) => {
+                            chunkLoaded[idx] = Math.min(part.size, loaded);
+                            emitTotalRatio();
+                        },
+                        onRetry: (attempt, maxRetries) => {
+                            chunkLoaded[idx] = 0;
+                            emitTotalRatio();
+                            onRetryNotice(`网络波动，第 ${idx + 1}/${MODEL_CHUNKS.length} 段自动重连 (${attempt}/${maxRetries})...`);
+                        }
+                    });
+                    cachedChunkBuffers[idx] = buf;
+                    chunkLoaded[idx] = part.size;
+                    emitTotalRatio();
+                }
+            }
+
+            try {
+                const workers = [];
+                for (let w = 0; w < Math.min(CONCURRENCY, pendingIndices.length); w++) {
+                    workers.push(worker());
+                }
+                await Promise.all(workers);
+
+                const merged = new Uint8Array(MODEL_TOTAL_BYTES);
+                let offset = 0;
+                for (let i = 0; i < cachedChunkBuffers.length; i++) {
+                    const partView = new Uint8Array(cachedChunkBuffers[i]);
+                    merged.set(partView, offset);
+                    offset += partView.byteLength;
+                }
+                if (!isValidGlbHeader(merged.buffer)) {
+                    throw new Error('模型文件校验失败');
+                }
+                cachedModelArrayBuffer = merged.buffer;
+                onRatio(1);
+                return cachedModelArrayBuffer;
+            } catch (chunkErr) {
+                console.warn('分片加载异常，自动切换整包备用通道:', chunkErr);
+                onRetryNotice('正在切换备用通道继续加载...');
+                const fallbackBuf = await fetchWithRetry(MODEL_FALLBACK_URL, {
+                    responseType: 'arraybuffer',
+                    expectedSize: MODEL_TOTAL_BYTES,
+                    strictSize: true,
+                    stallTimeoutMs: 7000,
+                    maxTimeoutMs: 22000,
+                    maxRetries: 3,
+                    onProgress: (loaded) => {
+                        onRatio(Math.min(0.99, loaded / MODEL_TOTAL_BYTES));
+                    },
+                    onRetry: (attempt, maxRetries) => {
+                        onRetryNotice(`备用通道自动重连 (${attempt}/${maxRetries})...`);
+                    }
+                });
+                if (!isValidGlbHeader(fallbackBuf)) {
+                    throw new Error('备用模型文件校验失败');
+                }
+                cachedModelArrayBuffer = fallbackBuf;
+                onRatio(1);
+                return cachedModelArrayBuffer;
+            }
+        }
+
+        async function bootstrap3D() {
+            if (isBootstrapping) return;
+            isBootstrapping = true;
+
+            // 先绑定界面交互与重试按钮，让返回与面板交互立即可用
+            if (!uiEventsBound) {
+                uiEventsBound = true;
+                initChat();
+                initPlayFeatures();
+                initMobileResponsive();
+                const retryBtn = document.getElementById('loading-retry-btn');
+                if (retryBtn) {
+                    retryBtn.addEventListener('click', () => {
+                        bootstrap3D();
+                    });
+                }
+            }
+
+            let engineRatio = isThreeReady() ? 1 : 0;
+            let modelRatio = cachedModelArrayBuffer ? 1 : 0;
+            let currentSub = '正在并行加速下载模型与引擎...';
+
+            const updateCombinedProgress = (subOverride) => {
+                if (typeof subOverride === 'string') currentSub = subOverride;
+                const combined = Math.round(engineRatio * 32 + modelRatio * 64); // 0 ~ 96%
+                const displayPct = Math.max(maxDisplayedPct, Math.min(96, combined));
+                setLoadingUI(displayPct, `贝贝加载中 (${displayPct}%)`, currentSub, false);
+            };
+
+            updateCombinedProgress(currentSub);
+
+            try {
+                // 引擎与 4 个超轻模型分片从第 0ms 完全并行下载！
+                const results = await Promise.all([
+                    loadThreeEngine(
+                        (r) => { engineRatio = r; updateCombinedProgress(); },
+                        (msg) => { updateCombinedProgress(msg); }
+                    ),
+                    downloadModelInChunks(
+                        (r) => { modelRatio = r; updateCombinedProgress(); },
+                        (msg) => { updateCombinedProgress(msg); }
+                    )
+                ]);
+
+                const glbBuffer = results[1];
+                setLoadingUI(97, '正在渲染贝贝 (97%)', '下载完成，即将呈现...', false);
+                init(glbBuffer);
+            } catch (err) {
+                console.error('3D加载失败:', err);
+                setLoadingUI(
+                    maxDisplayedPct,
+                    '网络较慢，加载未能完成',
+                    '已自动保留已完成进度，点下方按钮继续加载',
+                    true
+                );
+            } finally {
+                isBootstrapping = false;
+            }
+        }
+
+        // DOM 就绪即刻启动并行下载
         if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', init);
+            document.addEventListener('DOMContentLoaded', bootstrap3D);
         } else {
-            init();
+            bootstrap3D();
         }
 
         let scene, camera, renderer, controls;
         let bearGroup, wingsGroup, headGroup, skirtGroup;
-        let clock = new THREE.Clock();
+        let clock = null;
         let mixer; // 用于播放模型动画
         const baseModelY = -0.7; // 角色基准高度（降低初始位置，在屏幕垂直居中）
 
@@ -1173,147 +1510,117 @@
             shellLeft: 0xF4C6E8,   // #F4C6E8
             shellRight: 0xB7E8F7,  // #B7E8F7
             pearl: 0xFFFFFF,       // #FFFFFF
-            dressTop: new THREE.Color(0xF4C6E8),    // #F4C6E8
-            dressBottom: new THREE.Color(0xB7E8F7), // #B7E8F7
+            dressTop: 0xF4C6E8,    // #F4C6E8
+            dressBottom: 0xB7E8F7, // #B7E8F7
             dressOutline: 0x5DA9BC,                 // #5DA9BC
             bowCenter: 0xF4C6E8,   // #F4C6E8
             bowOutline: 0x5DA9BC,  // #5DA9BC
             pawPad: 0xC89F6C       // #C89F6C
         };
 
-        function init() {
-            // 检查Three.js是否已加载
-            if (typeof THREE === 'undefined') {
-                console.error('Three.js未加载！');
-                const loadingEl = document.getElementById('loading');
-                if (loadingEl) {
-                    loadingEl.innerHTML = '❌ Three.js库加载失败，请刷新页面重试';
+        function init(glbBuffer) {
+            if (!isThreeReady()) {
+                setLoadingUI(maxDisplayedPct, '3D引擎加载异常', '请点击下方按钮重试', true);
+                return;
+            }
+
+            if (!sceneInitialized) {
+                sceneInitialized = true;
+                clock = new THREE.Clock();
+
+                // 1. 场景设置
+                scene = new THREE.Scene();
+                scene.background = null; // 保持透明，完美透出沉浸式插画背景
+
+                // 添加阴影接收地面（ShadowMaterial 仅捕捉脚下阴影，保持背景通透）
+                const shadowPlaneGeo = new THREE.PlaneGeometry(12, 12);
+                const shadowPlaneMat = new THREE.ShadowMaterial({ opacity: 0.16 });
+                const shadowPlane = new THREE.Mesh(shadowPlaneGeo, shadowPlaneMat);
+                shadowPlane.rotation.x = -Math.PI / 2;
+                shadowPlane.position.y = baseModelY;
+                shadowPlane.receiveShadow = true;
+                scene.add(shadowPlane);
+
+                // 2. 相机设置
+                camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+                camera.position.set(0, 1.1, 5.2);
+
+                // 3. 渲染器设置（移动端限制 DPR <= 2，兼顾清晰度与微信 WebView 流畅度）
+                renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                renderer.shadowMap.enabled = true;
+                renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+                renderer.outputEncoding = THREE.sRGBEncoding;
+                renderer.toneMapping = THREE.ACESFilmicToneMapping;
+                renderer.toneMappingExposure = 1.05;
+
+                const canvas = renderer.domElement;
+                canvas.addEventListener('webglcontextlost', (e) => {
+                    e.preventDefault();
+                    console.warn('WebGL 上下文丢失');
+                }, false);
+
+                const container = document.getElementById('canvas-container');
+                if (!container) {
+                    console.error('canvas-container元素未找到！');
+                    setLoadingUI(maxDisplayedPct, '❌ 页面容器异常，请刷新页面', '', true);
+                    return;
                 }
-                return;
+                container.appendChild(canvas);
+
+                // 4. 灯光设置（柔和明媚微暖光效，光感通透立体）
+                const ambientLight = new THREE.AmbientLight(0xfff2e6, 0.55);
+                scene.add(ambientLight);
+
+                const hemiLight = new THREE.HemisphereLight(0xfff8f2, 0x948478, 0.35);
+                hemiLight.position.set(0, 20, 0);
+                scene.add(hemiLight);
+
+                // 主光源：阴影贴图 512x512 降低移动端首帧编译与显存开销
+                const dirLight = new THREE.DirectionalLight(0xfff3e4, 0.72);
+                dirLight.position.set(3, 8, 5);
+                dirLight.castShadow = true;
+                dirLight.shadow.mapSize.width = 512;
+                dirLight.shadow.mapSize.height = 512;
+                scene.add(dirLight);
+
+                const warmRimLight = new THREE.DirectionalLight(0xffeedb, 0.52);
+                warmRimLight.position.set(-3.5, 5, -3.5);
+                scene.add(warmRimLight);
+
+                const fillLight = new THREE.DirectionalLight(0xf1f5f9, 0.22);
+                fillLight.position.set(-4, 3, 2);
+                scene.add(fillLight);
+
+                // 5. 控制器
+                controls = new THREE.OrbitControls(camera, renderer.domElement);
+                controls.enableDamping = true;
+                controls.dampingFactor = 0.05;
+                controls.minDistance = 2.0;
+                controls.maxDistance = 12.0;
+                controls.enablePan = true;
+                controls.panSpeed = 1.0;
+                controls.target.set(0, 0.9, 0);
+
+                // 6. 鼠标悬停检测
+                raycaster = new THREE.Raycaster();
+                mouse = new THREE.Vector2();
+                initHoverDetection();
+
+                // 7. 窗口自适应 & 开始动画循环
+                window.addEventListener('resize', onWindowResize);
+                onWindowResize();
+                animate();
             }
 
-            // 1. 场景设置
-            scene = new THREE.Scene();
-            scene.background = null; // 保持透明，完美透出沉浸式插画背景 bg4.png
-
-            // 添加阴影接收地面（ShadowMaterial 仅捕捉脚下阴影，保持背景通透）
-            const shadowPlaneGeo = new THREE.PlaneGeometry(12, 12);
-            const shadowPlaneMat = new THREE.ShadowMaterial({ opacity: 0.16 });
-            const shadowPlane = new THREE.Mesh(shadowPlaneGeo, shadowPlaneMat);
-            shadowPlane.rotation.x = -Math.PI / 2;
-            shadowPlane.position.y = baseModelY;
-            shadowPlane.receiveShadow = true;
-            scene.add(shadowPlane);
-
-            // 2. 相机设置
-            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
-            camera.position.set(0, 1.1, 5.2);
-
-            // 3. 渲染器设置
-            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-            renderer.setSize(window.innerWidth, window.innerHeight);
-            renderer.shadowMap.enabled = true;
-            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-            renderer.outputEncoding = THREE.sRGBEncoding;
-            renderer.toneMapping = THREE.ACESFilmicToneMapping;
-            renderer.toneMappingExposure = 1.05;
-
-            const canvas = renderer.domElement;
-            const container = document.getElementById('canvas-container');
-            if (!container) {
-                console.error('canvas-container元素未找到！');
-                document.getElementById('loading').innerHTML = '❌ 页面元素加载失败，请刷新页面';
-                return;
-            }
-            container.appendChild(canvas);
-
-            // 4. 灯光设置（柔和明媚微暖光效，光感通透立体）
-            // 柔和微暖基础环境光（温润杏暖白，提升暗面通透度与整体暖意）
-            const ambientLight = new THREE.AmbientLight(0xfff2e6, 0.55);
-            scene.add(ambientLight);
-
-            // 半球自然漫反射光（天空微暖白 + 地面暖灰，提升自然明亮度）
-            const hemiLight = new THREE.HemisphereLight(0xfff8f2, 0x948478, 0.35);
-            hemiLight.position.set(0, 20, 0);
-            scene.add(hemiLight);
-
-            // 主光源：明媚柔和的暖阳白光，增强正面高光与暖调明度
-            const dirLight = new THREE.DirectionalLight(0xfff3e4, 0.72);
-            dirLight.position.set(3, 8, 5);
-            dirLight.castShadow = true;
-            dirLight.shadow.mapSize.width = 1024;
-            dirLight.shadow.mapSize.height = 1024;
-            scene.add(dirLight);
-
-            // 侧后方明亮暖光（暖杏金轮廓光，勾勒明晰的发丝与肩膀温润高光）
-            const warmRimLight = new THREE.DirectionalLight(0xffeedb, 0.52);
-            warmRimLight.position.set(-3.5, 5, -3.5);
-            scene.add(warmRimLight);
-
-            // 清透侧面平衡补光（维持背光侧细节清晰通透）
-            const fillLight = new THREE.DirectionalLight(0xf1f5f9, 0.22);
-            fillLight.position.set(-4, 3, 2);
-            scene.add(fillLight);
-
-            // 5. 创建角色
+            // 8. 解析并挂载模型
             try {
-                createCharacter();
+                createCharacter(glbBuffer);
             } catch (error) {
                 console.error('创建角色时出错:', error);
-                const loadingEl = document.getElementById('loading');
-                if (loadingEl) {
-                    loadingEl.innerHTML = '❌ 创建3D模型失败: ' + error.message;
-                }
-                return;
+                setLoadingUI(maxDisplayedPct, '❌ 创建3D模型失败', error.message || '', true);
             }
-
-            // 6. 控制器
-            if (typeof THREE.OrbitControls === 'undefined') {
-                console.error('OrbitControls未加载！');
-                const loadingEl = document.getElementById('loading');
-                if (loadingEl) {
-                    loadingEl.innerHTML = '❌ OrbitControls加载失败，请刷新页面重试';
-                }
-                return;
-            }
-            controls = new THREE.OrbitControls(camera, renderer.domElement);
-            controls.enableDamping = true;
-            controls.dampingFactor = 0.05;
-            controls.minDistance = 2.0;
-            controls.maxDistance = 12.0;
-            controls.enablePan = true;
-            controls.panSpeed = 1.0;
-            controls.target.set(0, 0.9, 0);
-
-            // 6.5. 初始化鼠标悬停检测
-            raycaster = new THREE.Raycaster();
-            mouse = new THREE.Vector2();
-            initHoverDetection();
-
-            // 获取加载文字元素，等模型加载完毕再隐藏
-            const loadingEl = document.getElementById('loading');
-            const loadingTextEl = document.getElementById('loading-text');
-            if (loadingTextEl) {
-                loadingTextEl.textContent = '贝贝加载中 (0%)';
-            }
-
-            // 7. 开始动画循环
-            animate();
-
-            // 窗口大小调整
-            window.addEventListener('resize', onWindowResize);
-
-            // 初始化聊天功能
-            initChat();
-
-            // 初始化玩法功能
-            initPlayFeatures();
-
-            // 初始化移动端响应式与横屏提示交互
-            initMobileResponsive();
-
-            // 首次自适应相机视口
-            onWindowResize();
         }
 
         // --- 移动端响应式与横屏提示控制 ---
@@ -1403,7 +1710,10 @@
             }
         }
 
-        function createCharacter() {
+        function createCharacter(glbBuffer) {
+            if (bearGroup) {
+                scene.remove(bearGroup);
+            }
             bearGroup = new THREE.Group();
             scene.add(bearGroup);
 
@@ -1420,18 +1730,14 @@
 
             leftEyeOriginalY = 0;
             rightEyeOriginalY = 0;
+            bearGroup.position.y = baseModelY;
 
             const loader = new THREE.GLTFLoader();
-
             const loadingEl = document.getElementById('loading');
-            const loadingTextEl = document.getElementById('loading-text');
-            const loadingProgressFill = document.getElementById('loading-progress-fill');
 
-            loader.load('./3D/beibei.glb?v=20261217e', function (gltf) {
+            // 直接解析已分片校验完成的本地内存 ArrayBuffer（纯标准 glTF 2.0 + 顶点量化，零 Draco/WASM）
+            loader.parse(glbBuffer, './3D/', function (gltf) {
                 try {
-                    if (loadingTextEl) {
-                        loadingTextEl.textContent = '正在渲染贝贝...';
-                    }
                     const model = gltf.scene;
 
                     // 调整模型的缩放，使其大小合适（放大至 3.2，更加清晰醒目）
@@ -1439,7 +1745,7 @@
                     const size = box.getSize(new THREE.Vector3());
                     const maxDim = Math.max(size.x, size.y, size.z);
                     if (maxDim > 0) {
-                        const scale = 3.2 / maxDim; // 放大模型尺寸
+                        const scale = 3.2 / maxDim;
                         model.scale.set(scale, scale, scale);
                     }
 
@@ -1467,52 +1773,27 @@
                     }
 
                     // 模型加载完成后更新进度并平滑淡出隐藏
-                    if (loadingTextEl) {
-                        loadingTextEl.textContent = '贝贝加载中 (100%)';
-                    }
-                    if (loadingProgressFill) {
-                        loadingProgressFill.style.width = '100%';
-                    }
+                    setLoadingUI(100, '贝贝加载完成 (100%)', '', false);
                     setTimeout(() => {
                         if (loadingEl) {
+                            loadingEl.style.pointerEvents = 'none';
                             loadingEl.style.opacity = '0';
                             loadingEl.style.transform = 'translate(-50%, -45%) scale(0.95)';
                             setTimeout(() => {
                                 loadingEl.style.display = 'none';
-                            }, 500);
+                            }, 450);
                         }
-                    }, 200);
+                    }, 150);
                 } catch (renderErr) {
                     console.error('渲染3D模型失败:', renderErr);
-                    if (loadingTextEl) {
-                        loadingTextEl.textContent = '❌ 模型渲染异常: ' + (renderErr.message || renderErr);
-                    }
+                    setLoadingUI(maxDisplayedPct, '❌ 模型渲染异常', renderErr.message || '', true);
                 }
-            }, function (xhr) {
-                const total = (xhr.lengthComputable && xhr.total > 0) ? xhr.total : 1076456;
-                const percentComplete = Math.min(99, Math.max(0, Math.round((xhr.loaded / total) * 100)));
-                if (loadingTextEl) {
-                    loadingTextEl.textContent = percentComplete >= 99 ? '正在解析模型...' : ('贝贝加载中 (' + percentComplete + '%)');
-                } else if (loadingEl) {
-                    loadingEl.innerHTML = '贝贝加载中 (' + percentComplete + '%)';
-                }
-                if (loadingProgressFill) {
-                    loadingProgressFill.style.width = percentComplete + '%';
-                }
-            }, function (error) {
-                console.error('加载模型失败:', error);
-                const errMsg = (error && error.message) ? error.message : '请检查网络后刷新';
-                if (loadingTextEl) {
-                    loadingTextEl.textContent = '❌ 加载3D模型失败: ' + errMsg;
-                } else if (loadingEl) {
-                    loadingEl.innerHTML = '❌ 加载3D模型失败: ' + errMsg;
-                }
-                if (loadingEl) {
-                    loadingEl.style.opacity = '1';
-                }
+            }, function (parseErr) {
+                console.error('解析3D模型失败:', parseErr);
+                cachedModelArrayBuffer = null;
+                cachedChunkBuffers.fill(null);
+                setLoadingUI(maxDisplayedPct, '❌ 模型解析异常', '请点击下方按钮重新加载', true);
             });
-
-            bearGroup.position.y = baseModelY;
         }
 
 
@@ -1618,6 +1899,7 @@
 
             try {
                 // 4. 调用 DeepSeek API
+                const apiKey = getDeepSeekApiKey();
                 const response = await fetch('https://api.deepseek.com/chat/completions', {
                     method: 'POST',
                     headers: {
@@ -1758,6 +2040,7 @@
             mouse.y = -((y - rect.top) / rect.height) * 2 + 1;
 
             // 使用Raycaster检测是否与贝贝模型相交
+            if (!bearGroup) return;
             raycaster.setFromCamera(mouse, camera);
             const intersects = raycaster.intersectObject(bearGroup, true);
 
@@ -1969,6 +2252,12 @@
 
             if (mixer) {
                 mixer.update(delta);
+            }
+
+            if (!bearGroup) {
+                controls.update();
+                renderer.render(scene, camera);
+                return;
             }
 
             // 动作执行

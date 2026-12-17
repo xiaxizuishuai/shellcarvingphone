@@ -77,7 +77,7 @@
         <div class="ip-character-box">
           <img src="image/ip.webp" alt="贝贝"
             class="ip-character-img" width="487" height="871" loading="eager" fetchpriority="high" decoding="async">
-          <a href="3d.html" class="ip-3d-button">
+          <a href="3d.html?v=20261217f" class="ip-3d-button">
             <span class="button-icon">🎮</span>
             <span class="button-text">与贝贝3D互动</span>
           </a>
@@ -200,6 +200,29 @@
 
   <script src="app.js?v=20261217c" defer></script>
   <script src="auth.js?v=20261217" defer></script>
+  <script>
+    // 页面空闲后静默预热 3D 引擎与超轻分片模型进本地缓存，点击进入 3D 互动页接近秒开
+    window.addEventListener('load', function () {
+      setTimeout(function () {
+        var urls = [
+          'vendor/three/three-bundle.min.js?v=20261217f',
+          '3D/beibei_v3.p0.bin?v=20261217f',
+          '3D/beibei_v3.p1.bin?v=20261217f',
+          '3D/beibei_v3.p2.bin?v=20261217f',
+          '3D/beibei_v3.p3.bin?v=20261217f'
+        ];
+        var i = 0;
+        function next() {
+          if (i >= urls.length) return;
+          var url = urls[i++];
+          if (typeof fetch === 'function') {
+            fetch(url, { credentials: 'same-origin' }).then(function () { next(); }).catch(function () { next(); });
+          }
+        }
+        next();
+      }, 1200);
+    });
+  </script>
 </body>
 
 </html>
