@@ -122,10 +122,10 @@
     </section>
 
     <section class="video-section">
-      <!-- 视频智能按需懒加载：首屏不自动下载8MB大视频，滚动到视口再按需加载 -->
+      <!-- 视频按需懒加载：使用同源路径确保国内访问稳定 -->
       <video class="feature-video" controls muted loop playsinline preload="none"
-        data-src="https://xiaxizuishuai.github.io/img/shellcarvingimages/media_008.mp4">
-        <source src="" type="video/mp4">
+        data-src="shellcarvingimages/media_008.mp4"
+        poster="shellcarvingimages/media_001.webp">
         您的浏览器不支持视频播放。
       </video>
     </section>
@@ -376,7 +376,7 @@
     </div>
   </div>
 
-  <script src="app.js?v=20261217" defer></script>
+  <script src="app.js?v=20261217b" defer></script>
   <script src="auth.js?v=20261217" defer></script>
   <script>
     // 确保导航按钮的点击事件正常工作

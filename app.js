@@ -491,26 +491,25 @@ function wireUI() {
   initImageViewerTouch();
 }
 
-// 视频智能按需懒加载：当且仅当视频进入视口时才载入资源，消除首屏阻塞
+// 视频智能按需懒加载：当视频接近视口或被点击时才载入资源，消除首屏阻塞
 function initVideoLazyLoad() {
   const videos = Array.from(document.querySelectorAll('video[data-src]'));
   if (videos.length === 0) return;
 
   const loadVideo = (video) => {
     const src = video.getAttribute('data-src');
-    if (src && !video.currentSrc && !video.dataset.loaded) {
-      video.dataset.loaded = '1';
-      const source = video.querySelector('source');
-      if (source) {
-        source.src = src;
-      } else {
-        video.src = src;
-      }
-      video.load();
-      // 视口内尝试自动静音播放
-      video.play().catch(() => { });
-    }
+    if (!src || video.dataset.loaded === '1') return;
+    video.dataset.loaded = '1';
+    video.src = src;
+    video.load();
+    // 视口内尝试自动静音播放
+    video.play().catch(() => { });
   };
+
+  videos.forEach(video => {
+    video.addEventListener('pointerdown', () => loadVideo(video), { once: true });
+    video.addEventListener('play', () => loadVideo(video), { once: true });
+  });
 
   if ('IntersectionObserver' in window) {
     const observer = new IntersectionObserver((entries, obs) => {
@@ -520,12 +519,12 @@ function initVideoLazyLoad() {
           obs.unobserve(entry.target);
         }
       });
-    }, { rootMargin: '150px 0px', threshold: 0.1 });
+    }, { rootMargin: '400px 0px', threshold: 0 });
     videos.forEach(video => observer.observe(video));
   } else {
     // 降级兜底：延迟触发
     window.addEventListener('load', () => {
-      setTimeout(() => videos.forEach(loadVideo), 2000);
+      setTimeout(() => videos.forEach(loadVideo), 1500);
     });
   }
 }
