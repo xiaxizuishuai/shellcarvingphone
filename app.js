@@ -492,14 +492,48 @@ function wireUI() {
 }
 
 // 视频智能按需懒加载：当视频接近视口或被点击时才载入资源，消除首屏阻塞
+// 兼容 EdgeOne 临时预览域名（需要携带页面同源 eo_token Cookie 才能拉取视频）
 function initVideoLazyLoad() {
   const videos = Array.from(document.querySelectorAll('video[data-src]'));
   if (videos.length === 0) return;
+
+  const isPreviewAuthHost = /\.(edgeone\.run|edgeone\.cool)$/i.test(window.location.hostname);
+
+  const loadViaFetchBlob = (video, src) => {
+    if (video.dataset.blobLoaded === '1') return;
+    video.dataset.blobLoaded = '1';
+    fetch(src, { credentials: 'same-origin' })
+      .then((res) => {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const ct = res.headers.get('content-type') || '';
+        if (ct.includes('text/html')) throw new Error('Unauthorized HTML response');
+        return res.blob();
+      })
+      .then((blob) => {
+        const blobUrl = URL.createObjectURL(blob);
+        video.src = blobUrl;
+        video.load();
+        video.play().catch(() => { });
+      })
+      .catch(() => {
+        video.dataset.blobLoaded = '0';
+      });
+  };
 
   const loadVideo = (video) => {
     const src = video.getAttribute('data-src');
     if (!src || video.dataset.loaded === '1') return;
     video.dataset.loaded = '1';
+
+    if (isPreviewAuthHost) {
+      loadViaFetchBlob(video, src);
+      return;
+    }
+
+    video.addEventListener('error', () => {
+      loadViaFetchBlob(video, src);
+    }, { once: true });
+
     video.src = src;
     video.load();
     // 视口内尝试自动静音播放
