@@ -1433,7 +1433,7 @@
             const loadingTextEl = document.getElementById('loading-text');
             const loadingProgressFill = document.getElementById('loading-progress-fill');
 
-            loader.load('./3D/anime+chibi+girl+3d+model.glb', function (gltf) {
+            loader.load('./3D/anime+chibi+girl+3d+model.glb?v=20261217d', function (gltf) {
                 const model = gltf.scene;
 
                 // 调整模型的缩放，使其大小合适（放大至 3.2，更加清晰醒目）
@@ -1485,7 +1485,7 @@
                     }
                 }, 300);
             }, function (xhr) {
-                const total = (xhr.lengthComputable && xhr.total > 0) ? xhr.total : 2388656;
+                const total = (xhr.lengthComputable && xhr.total > 0) ? xhr.total : 953652;
                 const percentComplete = Math.min(100, Math.max(0, Math.round((xhr.loaded / total) * 100)));
                 if (loadingTextEl) {
                     loadingTextEl.textContent = '贝贝加载中 (' + percentComplete + '%)';
